@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JPA: introducció i configuració – DAM · RA3</title>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0f1117;
+      --surface:     #1a1d27;
+      --surface2:    #222636;
+      --border:      #2e3248;
+      --accent:      #7c6af7;
+      --accent2:     #4fc3f7;
+      --accent3:     #43e97b;
+      --accent4:     #f8a94f;
+      --accent5:     #f06292;
+      --text:        #e2e6f0;
+      --muted:       #8891aa;
+      --code-bg:     #12151f;
+      --tag-dto:     #3a2f70;
+      --tag-mapper:  #1a3a2f;
+      --tag-service: #3a2810;
+      --tag-ctrl:    #2c1a3a;
+      --font-mono:   'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+      --font-sans:   'Inter', 'Segoe UI', system-ui, sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 15px;
+    }
+
+    /* ── Layout ── */
+    .page-wrap { display: flex; min-height: 100vh; }
+
+    nav.sidebar {
+      width: 260px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* capçalera: fixa, no fa scroll amb la resta del menú */
+    nav.sidebar .logo {
+      flex-shrink: 0;
+      padding: 22px 20px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    nav.sidebar .logo .eyebrow {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+    }
+
+    nav.sidebar .logo h2 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.3;
+      margin: 0;
+    }
+
+    nav.sidebar .logo .topic {
+      display: block;
+      font-size: 11px;
+      color: var(--accent2);
+      margin-top: 4px;
+    }
+
+    /* bloc d'enllaços: és l'únic que fa scroll intern */
+    nav.sidebar .sidebar-links {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 14px 0 24px;
+    }
+
+    nav.sidebar ul { list-style: none; }
+
+    nav.sidebar ul li a {
+      display: block;
+      padding: 7px 20px;
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 13px;
+      transition: all .15s;
+      border-left: 3px solid transparent;
+    }
+
+    nav.sidebar ul li a:hover,
+    nav.sidebar ul li a.active {
+      color: var(--text);
+      background: var(--surface2);
+      border-left-color: var(--accent);
+    }
+
+    nav.sidebar ul .section-label {
+      padding: 14px 20px 4px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    main {
+      flex: 1;
+      max-width: 940px;
+      padding: 48px 56px;
+      overflow-x: hidden;
+    }
+
+    /* ── Typography ── */
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 12px;
+      line-height: 1.2;
+    }
+
+    h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text);
+      margin: 52px 0 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--accent2);
+      margin: 32px 0 10px;
+    }
+
+    h4 {
+      font-size: .95rem;
+      font-weight: 600;
+      color: var(--accent4);
+      margin: 22px 0 8px;
+    }
+
+    p { margin-bottom: 14px; color: var(--text); }
+    p + ul, p + ol { margin-top: -6px; }
+
+    ul, ol { padding-left: 20px; margin-bottom: 14px; }
+    li { margin-bottom: 6px; }
+
+    strong { color: var(--text); font-weight: 600; }
+    em { color: var(--accent4); font-style: italic; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: .82em;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      color: var(--accent3);
+    }
+
+    /* ── Hero ── */
+    .hero {
+      background: linear-gradient(135deg, #1a1d27 0%, #1e1633 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 40px;
+      margin-bottom: 32px;
+    }
+
+    .hero .subtitle {
+      color: var(--muted);
+      font-size: 1rem;
+      margin-top: 8px;
+      margin-bottom: 0;
+    }
+
+    .hero .tags { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1px solid;
+    }
+
+    .tag-dto    { background: var(--tag-dto);     border-color: var(--accent);  color: var(--accent); }
+    .tag-mapper { background: var(--tag-mapper);  border-color: var(--accent3); color: var(--accent3); }
+    .tag-svc    { background: var(--tag-service); border-color: var(--accent4); color: var(--accent4); }
+    .tag-ctrl   { background: var(--tag-ctrl);    border-color: var(--accent5); color: var(--accent5); }
+    .tag-spring { background: #1a2233; border-color: var(--accent2); color: var(--accent2); }
+
+    /* ── Info boxes ── */
+    .box {
+      border-radius: 10px;
+      padding: 18px 22px;
+      margin: 20px 0;
+      border-left: 4px solid;
+    }
+
+    .box-info    { background: #151c30; border-color: var(--accent2); }
+    .box-tip     { background: #111f1a; border-color: var(--accent3); }
+    .box-warn    { background: #1f1a11; border-color: var(--accent4); }
+    .box-concept { background: #17142a; border-color: var(--accent); }
+    .box-criteri { background: #2a1030; border-color: var(--accent5); }
+
+    .box .box-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      margin-bottom: 8px;
+    }
+
+    .box-info    .box-title { color: var(--accent2); }
+    .box-tip     .box-title { color: var(--accent3); }
+    .box-warn    .box-title { color: var(--accent4); }
+    .box-concept .box-title { color: var(--accent); }
+    .box-criteri .box-title { color: var(--accent5); }
+
+    .box p:last-child { margin-bottom: 0; }
+    .box ul:last-child { margin-bottom: 0; }
+
+    /* llista de criteris d'avaluació — pensada per acollir-ne un o més */
+    .criteria-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .criteria-list li {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 0;
+    }
+
+    .criteria-code {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--tag-ctrl);
+      border: 1px solid var(--accent5);
+      color: var(--accent5);
+      padding: 2px 9px;
+      border-radius: 20px;
+    }
+
+    .criteria-text { color: var(--text); }
+
+    /* ── Code blocks ── */
+    .code-wrap {
+      margin: 18px 0 24px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface2);
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .code-header .filename {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .code-header .lang-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .lang-java    { background: #2a1e0e; color: var(--accent4); border: 1px solid #6a3e0e; }
+    .lang-dto     { background: #1e1040; color: var(--accent);  border: 1px solid #4a30a0; }
+    .lang-mapper  { background: #0e2018; color: var(--accent3); border: 1px solid #1e6040; }
+    .lang-service { background: #201808; color: #f0c040;        border: 1px solid #604020; }
+    .lang-ctrl    { background: #1a0820; color: var(--accent5); border: 1px solid #602080; }
+
+    pre {
+      background: var(--code-bg);
+      padding: 20px 22px;
+      overflow-x: auto;
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.65;
+      color: #c8d0e8;
+    }
+
+    /* Syntax highlight via spans */
+    .kw  { color: #c084fc; }   /* keyword */
+    .cl  { color: #93c5fd; }   /* class name */
+    .fn  { color: #67e8f9; }   /* function/method */
+    .str { color: #86efac; }   /* string */
+    .ann { color: #fb923c; }   /* annotation */
+    .cm  { color: #6b7280; font-style: italic; } /* comment */
+    .hl  { background: #2a2d3e; display: block; margin: 0 -22px; padding: 0 22px; } /* highlight line */
+
+    /* ── Diagrams (Mermaid) ── */
+    .mermaid-frame {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 28px 20px;
+      margin: 20px 0;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+    }
+
+    .mermaid-frame .mermaid {
+      display: block;
+      width: 100%;
+    }
+
+    .mermaid-frame svg {
+      width: 100%;
+      height: auto;
+      min-width: 640px;
+    }
+
+    /* diagrames més senzills (8.1, 9.1, connexió directa) que no cal
+       estirar a tota l'amplada del contenidor */
+    .mermaid-frame--compact .mermaid {
+      width: auto;
+    }
+
+    .mermaid-frame--compact svg {
+      width: auto;
+      max-width: 460px;
+      min-width: 0;
+    }
+
+    /* ── Comparació taula ── */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 20px 0;
+    }
+
+    .compare-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .compare-card .cc-header {
+      padding: 12px 18px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .cc-header.request { background: #1e1633; color: var(--accent); border-bottom: 1px solid #2e2050; }
+    .cc-header.response { background: #0e2018; color: var(--accent3); border-bottom: 1px solid #1e4030; }
+    .cc-header.good { background: #0e2018; color: var(--accent3); border-bottom: 1px solid #1e4030; }
+    .cc-header.bad  { background: #2a1030; color: var(--accent5); border-bottom: 1px solid #4a1a3a; }
+
+    .compare-card pre { font-size: 12px; }
+    .compare-body { padding: 16px 20px; }
+    .compare-body ul { margin-bottom: 0; }
+
+    /* ── Step by step ── */
+    .steps { counter-reset: step; margin: 20px 0; }
+
+    .step {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 32px;
+      padding-bottom: 32px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .step:last-child { border-bottom: none; }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 800;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    .step-body { flex: 1; }
+    .step-body h3 { margin-top: 0; }
+
+    /* ── Table ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 18px 0;
+      font-size: 13.5px;
+    }
+
+    th {
+      background: var(--surface2);
+      color: var(--text);
+      font-weight: 700;
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tr:hover td { background: var(--surface); }
+
+    td code { font-size: .8em; }
+
+    /* ── Section divider ── */
+    .section-anchor { display: block; position: relative; top: -80px; visibility: hidden; }
+
+    /* ── Print ── */
+    @media print {
+      nav.sidebar { display: none; }
+      main { max-width: 100%; padding: 20px; }
+      .hero { break-inside: avoid; }
+      .step { break-inside: avoid; }
+      h2 { break-before: page; }
+      pre { white-space: pre-wrap; }
+    }
+
+    .lang-sql   { background: #0e2018; color: var(--accent3); border: 1px solid #1e6040; }
+    .lang-xml   { background: #1e1040; color: var(--accent);  border: 1px solid #4a30a0; }
+    .lang-props { background: #201808; color: #f0c040;        border: 1px solid #604020; }
+    .lang-shell { background: #1a0820; color: var(--accent5); border: 1px solid #602080; }
+    .lang-text  { background: #1a1d27; color: var(--muted);   border: 1px solid var(--border); }
+
+    /* ── Figures ── */
+    .figure { margin: 20px 0 24px; text-align: center; }
+    .figure img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); background: #fff; }
+    .figure figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+<div class="page-wrap">
+
+  <nav class="sidebar">
+    <div class="logo">
+      <span class="eyebrow">ACCÉS A DADES · RA3</span>
+      <span class="topic">JPA: introducció i configuració</span>
+    </div>
+    <div class="sidebar-links">
+      <ul>
+        <li class="section-label">Introducció</li>
+        <li><a href="#criteris">Criteris d'avaluació</a></li>
+        <li><a href="#objectius">Què aprendràs</a></li>
+
+        <li class="section-label">Continguts</li>
+        <li><a href="#jpa-una-norma-no-un-programa">1. JPA: una norma, no un programa</a></li>
+        <li><a href="#les-peces-de-jpa">2. Les peces de JPA</a></li>
+        <li><a href="#preparar-la-base-de-dades">3. Preparar la base de dades</a></li>
+        <li><a href="#installacio-el-pom-xml">4. Instal·lació: el pom.xml</a></li>
+        <li><a href="#configuracio-el-persistence-xml">5. Configuració: el persistence.xml</a></li>
+        <li><a href="#mes-d-una-entitat">5.1 Més d'una entitat</a></li>
+        <li><a href="#estructura-del-projecte">6. Estructura del projecte</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main>
+
+    <div class="hero">
+      <h1>JPA: introducció i configuració</h1>
+      <p class="subtitle">
+        Què és JPA, quines peces fa servir i com es posa en marxa en un projecte Maven amb PostgreSQL: dependències, <code>persistence.xml</code> i estructura del projecte.
+      </p>
+      <div class="tags">
+        <span class="tag tag-dto">DAM</span>
+        <span class="tag tag-mapper">RA3</span>
+        <span class="tag tag-svc">JPA</span>
+      </div>
+    </div>
+
+    <span id="criteris" class="section-anchor"></span>
+    <div class="box box-criteri">
+      <p class="box-title">Criteris d'avaluació relacionats</p>
+      <ul class="criteria-list">
+        <li>
+          <span class="criteria-code">3.1</span>
+          <span class="criteria-text">Instal·la l'eina ORM.</span>
+        </li>
+        <li>
+          <span class="criteria-code">3.2</span>
+          <span class="criteria-text">Configura l'eina ORM.</span>
+        </li>
+      </ul>
+    </div>
+
+    <span id="objectius" class="section-anchor"></span>
+    <div class="box box-concept">
+      <p class="box-title">Què aprendràs</p>
+      <p>En acabar aquesta unitat has de ser capaç de:</p>
+      <ul>
+        <li>Distingir entre una <strong>especificació</strong> (JPA) i una <strong>implementació</strong>.</li>
+        <li>Identificar les <strong>peces</strong> de JPA que farem servir i per a què serveix cadascuna.</li>
+        <li><strong>Instal·lar</strong> JPA en un projecte Maven.</li>
+        <li><strong>Configurar</strong> la connexió a PostgreSQL amb el fitxer <code>persistence.xml</code>.</li>
+        <li>Declarar al <code>persistence.xml</code> totes les <strong>entitats</strong> del model.</li>
+        <li>Organitzar l'<strong>estructura</strong> d'un projecte JPA.</li>
+      </ul>
+    </div>
+
+<span id="jpa-una-norma-no-un-programa" class="section-anchor"></span>
+<h2>1. JPA: una norma, no un programa</h2>
+<p>A la unitat anterior has vist que l'estàndard de Java per treballar amb ORM és <strong>JPA</strong> (<em>Jakarta Persistence API</em>). Però JPA, per si sol, no fa res.</p>
+<div class="box box-concept">
+  <p class="box-title">Definició</p>
+<p><strong>JPA</strong> és una <strong>especificació</strong>: un conjunt d'interfícies i anotacions que diuen <em>què</em> ha de saber fer un ORM. Una <strong>implementació</strong> és el programari que ho fa realment.</p>
+</div>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">Java</span>
+    <span class="lang-badge lang-java">Java</span>
+  </div>
+  <pre><span class="cm">// El nostre codi només importa classes de JPA (paquet jakarta.persistence)</span>
+<span class="kw">import</span> jakarta.persistence.<span class="cl">EntityManager</span>;
+<span class="kw">import</span> jakarta.persistence.<span class="cl">Entity</span>;</pre>
+</div>
+<span id="les-peces-de-jpa" class="section-anchor"></span>
+<h2>2. Les peces de JPA</h2>
+<table>
+  <thead>
+    <tr><th>Peça</th><th>Què és</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Entitat</strong></td><td>Una classe Java marcada amb <code>@Entity</code> que es guarda en una taula</td></tr>
+    <tr><td><strong><code>persistence.xml</code></strong></td><td>El fitxer de configuració: a quina base de dades ens connectem i quines entitats hi ha</td></tr>
+    <tr><td><strong><code>EntityManager</code></strong> (<code>em</code>)</td><td>L'objecte que guarda, busca, modifica i esborra entitats</td></tr>
+    <tr><td><strong>Transacció</strong></td><td>Agrupa les operacions perquè es facin totes o cap</td></tr>
+    <tr><td><strong>JPQL</strong></td><td>Un llenguatge de consultes semblant a l'SQL, però amb classes i atributs</td></tr>
+  </tbody>
+</table>
+<p>Així és com encaixen:</p>
+<div class="mermaid-frame">
+  <pre class="mermaid">
+flowchart LR
+    X["persistence.xml"] --&gt; EM["EntityManager (em)"]
+    E["Entitats"] --&gt; EM
+    EM -- "SQL" --&gt; BD[("PostgreSQL")]
+  </pre>
+</div>
+<ol>
+<li>Al <code>persistence.xml</code> indiquem a quina base de dades ens connectem i quines entitats hi ha.</li>
+<li>Amb l'<code>EntityManager</code> (<code>em</code>) treballem amb les entitats: les guardem, les busquem, les modifiquem...</li>
+<li>Internament, les operacions es tradueixen a SQL i s'envien a la base de dades.</li>
+</ol>
+<div class="box box-tip">
+  <p class="box-title">Recorda</p>
+<p>JPA només defineix les peces (les anotacions, el format del <code>persistence.xml</code>, l'<code>EntityManager</code> i JPQL). Qui llegeix la configuració i genera l'SQL és la implementació.</p>
+</div>
+<span id="preparar-la-base-de-dades" class="section-anchor"></span>
+<h2>3. Preparar la base de dades</h2>
+<p>Fem servir el contenidor de PostgreSQL de la RA2 (guia <em>Ús d'un contenidor amb PostgreSQL</em>). Amb el contenidor en marxa, creem una base de dades buida:</p>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">Terminal</span>
+    <span class="lang-badge lang-shell">Terminal</span>
+  </div>
+  <pre>docker start postgres-container
+docker exec -it postgres-container psql -U postgres -c "CREATE DATABASE institut;"</pre>
+</div>
+<p><strong>No cal crear cap taula: les crearà l'ORM a partir de les classes.</strong></p>
+<span id="installacio-el-pom-xml" class="section-anchor"></span>
+<h2>4. Instal·lació: el pom.xml</h2>
+<p>Crea un projecte Maven normal. Per fer servir JPA calen dues dependències al <code>pom.xml</code>:</p>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">XML</span>
+    <span class="lang-badge lang-xml">XML</span>
+  </div>
+  <pre><span class="kw">&lt;properties</span>&gt;
+    <span class="kw">&lt;maven.compiler.release</span>&gt;17<span class="kw">&lt;/maven.compiler.release</span>&gt;
+    <span class="kw">&lt;project.build.sourceEncoding</span>&gt;UTF-8<span class="kw">&lt;/project.build.sourceEncoding</span>&gt;
+<span class="kw">&lt;/properties</span>&gt;
+
+<span class="kw">&lt;dependencies</span>&gt;
+    <span class="cm">&lt;!-- JPA: l'API (jakarta.persistence) i la implementació que la fa funcionar --&gt;</span>
+    <span class="kw">&lt;dependency</span>&gt;
+        <span class="kw">&lt;groupId</span>&gt;org.hibernate.orm<span class="kw">&lt;/groupId</span>&gt;
+        <span class="kw">&lt;artifactId</span>&gt;hibernate-core<span class="kw">&lt;/artifactId</span>&gt;
+        <span class="kw">&lt;version</span>&gt;6.6.59.Final<span class="kw">&lt;/version</span>&gt;
+    <span class="kw">&lt;/dependency</span>&gt;
+
+    <span class="cm">&lt;!-- Driver JDBC de PostgreSQL: el mateix que a la RA2 --&gt;</span>
+    <span class="kw">&lt;dependency</span>&gt;
+        <span class="kw">&lt;groupId</span>&gt;org.postgresql<span class="kw">&lt;/groupId</span>&gt;
+        <span class="kw">&lt;artifactId</span>&gt;postgresql<span class="kw">&lt;/artifactId</span>&gt;
+        <span class="kw">&lt;version</span>&gt;42.7.4<span class="kw">&lt;/version</span>&gt;
+    <span class="kw">&lt;/dependency</span>&gt;
+<span class="kw">&lt;/dependencies</span>&gt;</pre>
+</div>
+<div class="box box-info">
+  <p class="box-title">Nota</p>
+<p>JPA és només una norma i necessita una implementació per funcionar. La primera dependència porta totes dues coses. És l'únic lloc on apareix el nom de la implementació: tot el codi que escriurem fa servir només JPA (<code>jakarta.persistence</code>).</p>
+</div>
+<div class="box box-tip">
+  <p class="box-title">Recorda</p>
+<p>JPA no substitueix el driver. Sense la dependència de PostgreSQL, no es pot connectar a la base de dades.</p>
+</div>
+<span id="configuracio-el-persistence-xml" class="section-anchor"></span>
+<h2>5. Configuració: el persistence.xml</h2>
+<p>La configuració de JPA va en un fitxer amb una ubicació fixa: <code>src/main/resources/META-INF/persistence.xml</code>.</p>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">XML</span>
+    <span class="lang-badge lang-xml">XML</span>
+  </div>
+  <pre><span class="kw">&lt;?xml</span> version=<span class="str">"1.0"</span> encoding=<span class="str">"UTF-8"</span>?&gt;
+<span class="kw">&lt;persistence</span> xmlns=<span class="str">"https://jakarta.ee/xml/ns/persistence"</span>
+             xmlns:xsi=<span class="str">"http://www.w3.org/2001/XMLSchema-instance"</span>
+             xsi:schemaLocation=<span class="str">"https://jakarta.ee/xml/ns/persistence
+             https://jakarta.ee/xml/ns/persistence/persistence_3_0.xsd"</span>
+             version=<span class="str">"3.0"</span>&gt;
+
+    <span class="cm">&lt;!-- Unitat de persistència: el nom el farem servir des del codi --&gt;</span>
+    <span class="kw">&lt;persistence-unit</span> name=<span class="str">"institutPU"</span>&gt;
+
+        <span class="cm">&lt;!-- Classes que JPA ha de gestionar --&gt;</span>
+        <span class="kw">&lt;class</span>&gt;cat.dam.orm.model.Alumne<span class="kw">&lt;/class</span>&gt;
+
+        <span class="kw">&lt;properties</span>&gt;
+            <span class="cm">&lt;!-- Connexió: les mateixes dades que a JDBC --&gt;</span>
+            <span class="kw">&lt;property</span> name=<span class="str">"jakarta.persistence.jdbc.url"</span>
+                      value=<span class="str">"jdbc:postgresql://localhost:5432/institut"</span>/&gt;
+            <span class="kw">&lt;property</span> name=<span class="str">"jakarta.persistence.jdbc.user"</span> value=<span class="str">"postgres"</span>/&gt;
+            <span class="kw">&lt;property</span> name=<span class="str">"jakarta.persistence.jdbc.password"</span> value=<span class="str">"contrasenya"</span>/&gt;
+
+            <span class="cm">&lt;!-- Generació automàtica de les taules --&gt;</span>
+            <span class="kw">&lt;property</span> name=<span class="str">"jakarta.persistence.schema-generation.database.action"</span>
+                      value=<span class="str">"drop-and-create"</span>/&gt;
+
+            <span class="cm">&lt;!-- Mostrar per consola l'SQL que s'executa --&gt;</span>
+            <span class="kw">&lt;property</span> name=<span class="str">"hibernate.show_sql"</span> value=<span class="str">"true"</span>/&gt;
+            <span class="kw">&lt;property</span> name=<span class="str">"hibernate.format_sql"</span> value=<span class="str">"true"</span>/&gt;
+        <span class="kw">&lt;/properties</span>&gt;
+    <span class="kw">&lt;/persistence-unit</span>&gt;
+<span class="kw">&lt;/persistence</span>&gt;</pre>
+</div>
+<p>Les propietats:</p>
+<table>
+  <thead>
+    <tr><th>Propietat</th><th>Què fa</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>jakarta.persistence.jdbc.url</code></td><td>URL JDBC de la base de dades</td></tr>
+    <tr><td><code>jakarta.persistence.jdbc.user</code> / <code>password</code></td><td>Credencials</td></tr>
+    <tr><td><code>jakarta.persistence.schema-generation.database.action</code></td><td>Què fa l'ORM amb les taules en arrencar</td></tr>
+    <tr><td><code>hibernate.show_sql</code></td><td>Mostra per consola cada sentència SQL que s'executa</td></tr>
+    <tr><td><code>hibernate.format_sql</code></td><td>Mostra l'SQL ben indentat</td></tr>
+  </tbody>
+</table>
+<p>Valors de <code>schema-generation.database.action</code>:</p>
+<table>
+  <thead>
+    <tr><th>Valor</th><th>Comportament</th><th>Quan</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>drop-and-create</code></td><td>Esborra i torna a crear les taules a cada execució</td><td>Proves: sempre comences de zero</td></tr>
+    <tr><td><code>create</code></td><td>Intenta crear les taules en arrencar. Si ja existeixen, mostra avisos per consola i no les toca: les dades es mantenen</td><td>Desenvolupament</td></tr>
+    <tr><td><code>none</code></td><td>No toca les taules</td><td>Producció</td></tr>
+  </tbody>
+</table>
+<div class="box box-warn">
+  <p class="box-title">Compte</p>
+<p>amb <code>drop-and-create</code> perds totes les dades cada vegada que executes el programa. És útil per practicar, però no s'ha de fer servir mai amb dades reals.</p>
+</div>
+<div class="box box-warn">
+  <p class="box-title">Compte</p>
+<p>amb <code>create</code>, si afegeixes un atribut nou a una entitat, la columna no s'afegeix a la taula que ja existeix, i el programa falla quan fa servir aquell atribut. En aquest cas, torna temporalment a <code>drop-and-create</code> (perdràs les dades) i, després, torna a <code>create</code>.</p>
+</div>
+<div class="box box-info">
+  <p class="box-title">Nota</p>
+<p>JPA no té cap propietat estàndard per mostrar l'SQL per consola. Per això les dues últimes comencen per <code>hibernate.</code>: són opcions de la implementació. No canvien res del codi, però ens deixen veure què passa a la base de dades.</p>
+</div>
+<span id="mes-d-una-entitat" class="section-anchor"></span>
+<h3>5.1 Més d'una entitat</h3>
+<p>Les entitats són les classes del model que es guarden a la base de dades (les veurem a la unitat 03). Cada entitat s'ha d'afegir amb la seva pròpia etiqueta <code>&lt;class&gt;</code>, amb el nom complet de la classe (paquet inclòs). Totes van dins de la mateixa <code>&lt;persistence-unit&gt;</code> i abans de <code>&lt;properties&gt;</code>:</p>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">XML</span>
+    <span class="lang-badge lang-xml">XML</span>
+  </div>
+  <pre><span class="kw">&lt;persistence-unit</span> name=<span class="str">"institutPU"</span>&gt;
+
+    <span class="cm">&lt;!-- Una línia per entitat --&gt;</span>
+    <span class="kw">&lt;class</span>&gt;cat.dam.orm.model.Alumne<span class="kw">&lt;/class</span>&gt;
+    <span class="kw">&lt;class</span>&gt;cat.dam.orm.model.Curs<span class="kw">&lt;/class</span>&gt;
+
+    <span class="kw">&lt;properties</span>&gt;
+        ...
+    <span class="kw">&lt;/properties</span>&gt;
+<span class="kw">&lt;/persistence-unit</span>&gt;</pre>
+</div>
+<div class="box box-warn">
+  <p class="box-title">Compte</p>
+<p>si crees una entitat nova i no l'afegeixes al <code>persistence.xml</code>, l'ORM no la coneix. En fer <code>persist</code> o una consulta amb aquella classe, apareix un error que diu que no és una entitat (<em>Unknown entity</em> o <em>not an entity</em>).</p>
+</div>
+<span id="estructura-del-projecte" class="section-anchor"></span>
+<h2>6. Estructura del projecte</h2>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">Text</span>
+    <span class="lang-badge lang-text">Text</span>
+  </div>
+  <pre>institut-orm/
+├── pom.xml
+└── src/main/
+    ├── java/cat/dam/orm/
+    │   ├── App.java                 programa principal
+    │   └── model/
+    │       ├── Alumne.java          entitat
+    │       └── Curs.java            entitat
+    └── resources/META-INF/
+        └── persistence.xml          configuració de JPA</pre>
+</div>
+
+    <div style="height: 60px;"></div>
+</main>
+</div>
+<script>
+  // Highlight sidebar link on scroll, and keep it visible inside the sidebar
+  const anchors = document.querySelectorAll('.section-anchor');
+  const navLinks = document.querySelectorAll('nav.sidebar a');
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.id;
+        navLinks.forEach(a => {
+          const isActive = a.getAttribute('href') === '#' + id;
+          const wasActive = a.classList.contains('active');
+          a.classList.toggle('active', isActive);
+          // si l'enllaç passa a actiu i queda fora de la zona visible del
+          // menú lateral, el desplacem perquè quedi sempre a la vista
+          if (isActive && !wasActive) {
+            a.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          }
+        });
+      }
+    });
+  }, { rootMargin: '-80px 0px -70% 0px' });
+
+  anchors.forEach(a => observer.observe(a));
+</script>
+
+<!-- ══════════════════════════════════════
+     MERMAID — carregat des d'un CDN i
+     inicialitzat/executat manualment (sense
+     startOnLoad), tal com defineix l'apunt .md
+═══════════════════════════════════════ -->
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+  // Tema fet a mida perquè els diagrames comparteixin el fons fosc de la
+  // pàgina i les línies/fletxes es dibuixin en blanc (alt contrast). Els
+  // colors de les caixes (classDef del propi .md) es mantenen intactes.
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: 'loose',
+    theme: 'base',
+    fontFamily: "Inter, 'Segoe UI', sans-serif",
+    themeVariables: {
+      background:          '#12151f',
+      mainBkg:              '#1a1d27',
+      primaryColor:         '#1a1d27',
+      primaryTextColor:     '#e2e6f0',
+      primaryBorderColor:   '#2e3248',
+      secondaryColor:       '#222636',
+      secondaryTextColor:   '#e2e6f0',
+      secondaryBorderColor: '#2e3248',
+      tertiaryColor:        '#1a1d27',
+      tertiaryTextColor:    '#e2e6f0',
+      tertiaryBorderColor:  '#2e3248',
+      lineColor:            '#ffffff',
+      defaultLinkColor:     '#ffffff',
+      textColor:            '#e2e6f0',
+      titleColor:           '#e2e6f0',
+      nodeTextColor:        '#e2e6f0',
+      edgeLabelBackground:  '#12151f',
+      clusterBkg:           '#1a1d27',
+      clusterBorder:        '#4a4f6a',
+      /* seqüència */
+      actorBkg:             '#1a1d27',
+      actorBorder:          '#4a4f6a',
+      actorTextColor:       '#e2e6f0',
+      actorLineColor:       '#ffffff',
+      signalColor:          '#ffffff',
+      signalTextColor:      '#e2e6f0',
+      labelBoxBkgColor:     '#1a1d27',
+      labelBoxBorderColor:  '#4a4f6a',
+      labelTextColor:       '#e2e6f0',
+      loopTextColor:        '#e2e6f0',
+      noteBkgColor:         '#222636',
+      noteBorderColor:      '#4a4f6a',
+      noteTextColor:        '#e2e6f0',
+      activationBkgColor:   '#222636',
+      activationBorderColor:'#4a4f6a',
+      sequenceNumberColor:  '#0f1117'
+    },
+    flowchart:  { useMaxWidth: false, htmlLabels: true, padding: 16 },
+    sequence:   { useMaxWidth: false, actorFontSize: 15, messageFontSize: 15, noteFontSize: 14 }
+  });
+
+  mermaid.run({ querySelector: '.mermaid' });
+</script>
+
+</body>
+</html>

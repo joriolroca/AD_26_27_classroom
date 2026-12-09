@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Consultes – DAM · RA3</title>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0f1117;
+      --surface:     #1a1d27;
+      --surface2:    #222636;
+      --border:      #2e3248;
+      --accent:      #7c6af7;
+      --accent2:     #4fc3f7;
+      --accent3:     #43e97b;
+      --accent4:     #f8a94f;
+      --accent5:     #f06292;
+      --text:        #e2e6f0;
+      --muted:       #8891aa;
+      --code-bg:     #12151f;
+      --tag-dto:     #3a2f70;
+      --tag-mapper:  #1a3a2f;
+      --tag-service: #3a2810;
+      --tag-ctrl:    #2c1a3a;
+      --font-mono:   'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+      --font-sans:   'Inter', 'Segoe UI', system-ui, sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 15px;
+    }
+
+    /* ── Layout ── */
+    .page-wrap { display: flex; min-height: 100vh; }
+
+    nav.sidebar {
+      width: 260px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* capçalera: fixa, no fa scroll amb la resta del menú */
+    nav.sidebar .logo {
+      flex-shrink: 0;
+      padding: 22px 20px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    nav.sidebar .logo .eyebrow {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+    }
+
+    nav.sidebar .logo h2 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.3;
+      margin: 0;
+    }
+
+    nav.sidebar .logo .topic {
+      display: block;
+      font-size: 11px;
+      color: var(--accent2);
+      margin-top: 4px;
+    }
+
+    /* bloc d'enllaços: és l'únic que fa scroll intern */
+    nav.sidebar .sidebar-links {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 14px 0 24px;
+    }
+
+    nav.sidebar ul { list-style: none; }
+
+    nav.sidebar ul li a {
+      display: block;
+      padding: 7px 20px;
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 13px;
+      transition: all .15s;
+      border-left: 3px solid transparent;
+    }
+
+    nav.sidebar ul li a:hover,
+    nav.sidebar ul li a.active {
+      color: var(--text);
+      background: var(--surface2);
+      border-left-color: var(--accent);
+    }
+
+    nav.sidebar ul .section-label {
+      padding: 14px 20px 4px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    main {
+      flex: 1;
+      max-width: 940px;
+      padding: 48px 56px;
+      overflow-x: hidden;
+    }
+
+    /* ── Typography ── */
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 12px;
+      line-height: 1.2;
+    }
+
+    h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text);
+      margin: 52px 0 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--accent2);
+      margin: 32px 0 10px;
+    }
+
+    h4 {
+      font-size: .95rem;
+      font-weight: 600;
+      color: var(--accent4);
+      margin: 22px 0 8px;
+    }
+
+    p { margin-bottom: 14px; color: var(--text); }
+    p + ul, p + ol { margin-top: -6px; }
+
+    ul, ol { padding-left: 20px; margin-bottom: 14px; }
+    li { margin-bottom: 6px; }
+
+    strong { color: var(--text); font-weight: 600; }
+    em { color: var(--accent4); font-style: italic; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: .82em;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      color: var(--accent3);
+    }
+
+    /* ── Hero ── */
+    .hero {
+      background: linear-gradient(135deg, #1a1d27 0%, #1e1633 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 40px;
+      margin-bottom: 32px;
+    }
+
+    .hero .subtitle {
+      color: var(--muted);
+      font-size: 1rem;
+      margin-top: 8px;
+      margin-bottom: 0;
+    }
+
+    .hero .tags { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1px solid;
+    }
+
+    .tag-dto    { background: var(--tag-dto);     border-color: var(--accent);  color: var(--accent); }
+    .tag-mapper { background: var(--tag-mapper);  border-color: var(--accent3); color: var(--accent3); }
+    .tag-svc    { background: var(--tag-service); border-color: var(--accent4); color: var(--accent4); }
+    .tag-ctrl   { background: var(--tag-ctrl);    border-color: var(--accent5); color: var(--accent5); }
+    .tag-spring { background: #1a2233; border-color: var(--accent2); color: var(--accent2); }
+
+    /* ── Info boxes ── */
+    .box {
+      border-radius: 10px;
+      padding: 18px 22px;
+      margin: 20px 0;
+      border-left: 4px solid;
+    }
+
+    .box-info    { background: #151c30; border-color: var(--accent2); }
+    .box-tip     { background: #111f1a; border-color: var(--accent3); }
+    .box-warn    { background: #1f1a11; border-color: var(--accent4); }
+    .box-concept { background: #17142a; border-color: var(--accent); }
+    .box-criteri { background: #2a1030; border-color: var(--accent5); }
+
+    .box .box-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      margin-bottom: 8px;
+    }
+
+    .box-info    .box-title { color: var(--accent2); }
+    .box-tip     .box-title { color: var(--accent3); }
+    .box-warn    .box-title { color: var(--accent4); }
+    .box-concept .box-title { color: var(--accent); }
+    .box-criteri .box-title { color: var(--accent5); }
+
+    .box p:last-child { margin-bottom: 0; }
+    .box ul:last-child { margin-bottom: 0; }
+
+    /* llista de criteris d'avaluació — pensada per acollir-ne un o més */
+    .criteria-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .criteria-list li {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 0;
+    }
+
+    .criteria-code {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--tag-ctrl);
+      border: 1px solid var(--accent5);
+      color: var(--accent5);
+      padding: 2px 9px;
+      border-radius: 20px;
+    }
+
+    .criteria-text { color: var(--text); }
+
+    /* ── Code blocks ── */
+    .code-wrap {
+      margin: 18px 0 24px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface2);
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .code-header .filename {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .code-header .lang-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .lang-java    { background: #2a1e0e; color: var(--accent4); border: 1px solid #6a3e0e; }
+    .lang-dto     { background: #1e1040; color: var(--accent);  border: 1px solid #4a30a0; }
+    .lang-mapper  { background: #0e2018; color: var(--accent3); border: 1px solid #1e6040; }
+    .lang-service { background: #201808; color: #f0c040;        border: 1px solid #604020; }
+    .lang-ctrl    { background: #1a0820; color: var(--accent5); border: 1px solid #602080; }
+
+    pre {
+      background: var(--code-bg);
+      padding: 20px 22px;
+      overflow-x: auto;
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.65;
+      color: #c8d0e8;
+    }
+
+    /* Syntax highlight via spans */
+    .kw  { color: #c084fc; }   /* keyword */
+    .cl  { color: #93c5fd; }   /* class name */
+    .fn  { color: #67e8f9; }   /* function/method */
+    .str { color: #86efac; }   /* string */
+    .ann { color: #fb923c; }   /* annotation */
+    .cm  { color: #6b7280; font-style: italic; } /* comment */
+    .hl  { background: #2a2d3e; display: block; margin: 0 -22px; padding: 0 22px; } /* highlight line */
+
+    /* ── Diagrams (Mermaid) ── */
+    .mermaid-frame {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 28px 20px;
+      margin: 20px 0;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+    }
+
+    .mermaid-frame .mermaid {
+      display: block;
+      width: 100%;
+    }
+
+    .mermaid-frame svg {
+      width: 100%;
+      height: auto;
+      min-width: 640px;
+    }
+
+    /* diagrames més senzills (8.1, 9.1, connexió directa) que no cal
+       estirar a tota l'amplada del contenidor */
+    .mermaid-frame--compact .mermaid {
+      width: auto;
+    }
+
+    .mermaid-frame--compact svg {
+      width: auto;
+      max-width: 460px;
+      min-width: 0;
+    }
+
+    /* ── Comparació taula ── */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 20px 0;
+    }
+
+    .compare-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .compare-card .cc-header {
+      padding: 12px 18px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .cc-header.request { background: #1e1633; color: var(--accent); border-bottom: 1px solid #2e2050; }
+    .cc-header.response { background: #0e2018; color: var(--accent3); border-bottom: 1px solid #1e4030; }
+    .cc-header.good { background: #0e2018; color: var(--accent3); border-bottom: 1px solid #1e4030; }
+    .cc-header.bad  { background: #2a1030; color: var(--accent5); border-bottom: 1px solid #4a1a3a; }
+
+    .compare-card pre { font-size: 12px; }
+    .compare-body { padding: 16px 20px; }
+    .compare-body ul { margin-bottom: 0; }
+
+    /* ── Step by step ── */
+    .steps { counter-reset: step; margin: 20px 0; }
+
+    .step {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 32px;
+      padding-bottom: 32px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .step:last-child { border-bottom: none; }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 800;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    .step-body { flex: 1; }
+    .step-body h3 { margin-top: 0; }
+
+    /* ── Table ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 18px 0;
+      font-size: 13.5px;
+    }
+
+    th {
+      background: var(--surface2);
+      color: var(--text);
+      font-weight: 700;
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tr:hover td { background: var(--surface); }
+
+    td code { font-size: .8em; }
+
+    /* ── Section divider ── */
+    .section-anchor { display: block; position: relative; top: -80px; visibility: hidden; }
+
+    /* ── Print ── */
+    @media print {
+      nav.sidebar { display: none; }
+      main { max-width: 100%; padding: 20px; }
+      .hero { break-inside: avoid; }
+      .step { break-inside: avoid; }
+      h2 { break-before: page; }
+      pre { white-space: pre-wrap; }
+    }
+
+    .lang-sql   { background: #0e2018; color: var(--accent3); border: 1px solid #1e6040; }
+    .lang-xml   { background: #1e1040; color: var(--accent);  border: 1px solid #4a30a0; }
+    .lang-props { background: #201808; color: #f0c040;        border: 1px solid #604020; }
+    .lang-shell { background: #1a0820; color: var(--accent5); border: 1px solid #602080; }
+    .lang-text  { background: #1a1d27; color: var(--muted);   border: 1px solid var(--border); }
+
+    /* ── Figures ── */
+    .figure { margin: 20px 0 24px; text-align: center; }
+    .figure img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); background: #fff; }
+    .figure figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+<div class="page-wrap">
+
+  <nav class="sidebar">
+    <div class="logo">
+      <span class="eyebrow">ACCÉS A DADES · RA3</span>
+      <span class="topic">Consultes</span>
+    </div>
+    <div class="sidebar-links">
+      <ul>
+        <li class="section-label">Introducció</li>
+        <li><a href="#criteris">Criteris d'avaluació</a></li>
+        <li><a href="#objectius">Què aprendràs</a></li>
+
+        <li class="section-label">Continguts</li>
+        <li><a href="#mes-enlla-de-find">1. Més enllà de find</a></li>
+        <li><a href="#consultes-jpql">2. Consultes JPQL</a></li>
+        <li><a href="#obtenir-una-llista">2.1 Obtenir una llista</a></li>
+        <li><a href="#amb-parametres">2.2 Amb paràmetres</a></li>
+        <li><a href="#un-sol-resultat">2.3 Un sol resultat</a></li>
+        <li><a href="#navegar-per-relacions">2.4 Navegar per relacions</a></li>
+        <li><a href="#consultes-sql-natives">3. Consultes SQL natives</a></li>
+        <li><a href="#obtenir-entitats">3.1 Obtenir entitats</a></li>
+        <li><a href="#obtenir-valors">3.2 Obtenir valors</a></li>
+        <li><a href="#modificar-dades">3.3 Modificar dades</a></li>
+        <li><a href="#jpql-o-sql">4. JPQL o SQL?</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main>
+
+    <div class="hero">
+      <h1>Consultes</h1>
+      <p class="subtitle">
+        Consultes amb JPQL i amb SQL natiu des de JPA, amb paràmetres, i quan convé fer servir cadascuna.
+      </p>
+      <div class="tags">
+        <span class="tag tag-dto">DAM</span>
+        <span class="tag tag-mapper">RA3</span>
+        <span class="tag tag-svc">Consultes</span>
+      </div>
+    </div>
+
+    <span id="criteris" class="section-anchor"></span>
+    <div class="box box-criteri">
+      <p class="box-title">Criteris d'avaluació relacionats</p>
+      <ul class="criteria-list">
+        <li>
+          <span class="criteria-code">3.5</span>
+          <span class="criteria-text">Desenvolupa aplicacions que modifiquen i recuperen objectes persistents.</span>
+        </li>
+        <li>
+          <span class="criteria-code">3.6</span>
+          <span class="criteria-text">Desenvolupa aplicacions que fan consultes usant el llenguatge SQL.</span>
+        </li>
+        <li>
+          <span class="criteria-code">3.7</span>
+          <span class="criteria-text">Gestiona les transaccions.</span>
+        </li>
+      </ul>
+    </div>
+
+    <span id="objectius" class="section-anchor"></span>
+    <div class="box box-concept">
+      <p class="box-title">Què aprendràs</p>
+      <p>En acabar aquesta unitat has de ser capaç de:</p>
+      <ul>
+        <li>Fer consultes amb <strong>JPQL</strong>, el llenguatge de consultes de JPA.</li>
+        <li>Fer consultes en <strong>SQL natiu</strong> des de JPA.</li>
+        <li>Decidir quan convé fer servir cadascun.</li>
+      </ul>
+    </div>
+
+<span id="mes-enlla-de-find" class="section-anchor"></span>
+<h2>1. Més enllà de find</h2>
+<p><code>find</code> només cerca per clau primària. Per a qualsevol altra cerca ("alumnes majors de 20 anys", "quants alumnes hi ha") cal una consulta. JPA en permet de dos tipus:</p>
+<table>
+  <thead>
+    <tr><th></th><th>JPQL</th><th>SQL natiu</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Treballa amb</td><td><strong>Classes i atributs</strong></td><td><strong>Taules i columnes</strong></td></tr>
+    <tr><td>Exemple</td><td><code>SELECT a FROM Alumne a</code></td><td><code>SELECT * FROM alumnes</code></td></tr>
+    <tr><td>Mètode</td><td><code>createQuery</code></td><td><code>createNativeQuery</code></td></tr>
+    <tr><td>Depèn del SGBD</td><td>No</td><td>Sí</td></tr>
+  </tbody>
+</table>
+<span id="consultes-jpql" class="section-anchor"></span>
+<h2>2. Consultes JPQL</h2>
+<p><strong>JPQL</strong> (<em>Jakarta Persistence Query Language</em>) s'assembla molt a l'SQL, però fa servir <strong>noms de classes i d'atributs</strong>, no de taules i columnes. L'ORM la tradueix a l'SQL de PostgreSQL.</p>
+<span id="obtenir-una-llista" class="section-anchor"></span>
+<h3>2.1 Obtenir una llista</h3>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">Java</span>
+    <span class="lang-badge lang-java">Java</span>
+  </div>
+  <pre><span class="cm">// Alumne és la classe, a és un àlies obligatori</span>
+<span class="cl">TypedQuery</span>&lt;<span class="cl">Alumne</span>&gt; q = em.<span class="fn">createQuery</span>(
+        <span class="str">"SELECT a FROM Alumne a ORDER BY a.nom"</span>, <span class="cl">Alumne</span>.<span class="kw">class</span>);
+
+<span class="cl">List</span>&lt;<span class="cl">Alumne</span>&gt; alumnes = q.<span class="fn">getResultList</span>();   <span class="cm">// objectes gestionats</span>
+alumnes.<span class="fn">forEach</span>(<span class="cl">System</span>.out::println);</pre>
+</div>
+<span id="amb-parametres" class="section-anchor"></span>
+<h3>2.2 Amb paràmetres</h3>
+<p>Igual que amb <code>PreparedStatement</code>, els valors <strong>mai</strong> es concatenen al text de la consulta. Es fan servir <strong>paràmetres amb nom</strong> (<code>:nom</code>):</p>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">Java</span>
+    <span class="lang-badge lang-java">Java</span>
+  </div>
+  <pre><span class="cm">// BÉ</span>
+<span class="cl">List</span>&lt;<span class="cl">Alumne</span>&gt; grans = em.<span class="fn">createQuery</span>(
+        <span class="str">"SELECT a FROM Alumne a WHERE a.edat &gt;= :edatMin"</span>, <span class="cl">Alumne</span>.<span class="kw">class</span>)
+    .<span class="fn">setParameter</span>(<span class="str">"edatMin"</span>, 20)
+    .<span class="fn">getResultList</span>();
+
+<span class="cm">// MALAMENT: injecció SQL, com a la RA2</span>
+<span class="cl">String</span> jpql = <span class="str">"SELECT a FROM Alumne a WHERE a.nom = '"</span> + nom + <span class="str">"'"</span>;</pre>
+</div>
+<span id="un-sol-resultat" class="section-anchor"></span>
+<h3>2.3 Un sol resultat</h3>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">Java</span>
+    <span class="lang-badge lang-java">Java</span>
+  </div>
+  <pre><span class="cl">Long</span> total = em.<span class="fn">createQuery</span>(<span class="str">"SELECT COUNT(a) FROM Alumne a"</span>, <span class="cl">Long</span>.<span class="kw">class</span>)
+               .<span class="fn">getSingleResult</span>();</pre>
+</div>
+<div class="box box-warn">
+  <p class="box-title">Compte</p>
+<p><code>getSingleResult()</code> llança una excepció si no hi ha cap resultat (<code>NoResultException</code>) o si n'hi ha més d'un (<code>NonUniqueResultException</code>). Si el resultat pot no existir, fes servir <code>getResultList()</code> i comprova si la llista és buida.</p>
+</div>
+<span id="navegar-per-relacions" class="section-anchor"></span>
+<h3>2.4 Navegar per relacions</h3>
+<p>Amb la relació <code>Alumne</code> → <code>Curs</code>, no cal escriure el <code>JOIN</code>: n'hi ha prou de seguir l'atribut amb un punt.</p>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">Java</span>
+    <span class="lang-badge lang-java">Java</span>
+  </div>
+  <pre><span class="cl">List</span>&lt;<span class="cl">Alumne</span>&gt; deDam = em.<span class="fn">createQuery</span>(
+        <span class="str">"SELECT a FROM Alumne a WHERE a.curs.nom = :curs"</span>, <span class="cl">Alumne</span>.<span class="kw">class</span>)
+    .<span class="fn">setParameter</span>(<span class="str">"curs"</span>, <span class="str">"2n DAM"</span>)
+    .<span class="fn">getResultList</span>();</pre>
+</div>
+<p>L'ORM genera el <code>JOIN</code> per tu:</p>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">SQL</span>
+    <span class="lang-badge lang-sql">SQL</span>
+  </div>
+  <pre><span class="kw">select</span> a1_0.id, a1_0.id_curs, a1_0.edat, a1_0.nom
+<span class="kw">from</span> alumnes a1_0
+<span class="kw">join</span> cursos c1_0 <span class="kw">on</span> c1_0.id=a1_0.id_curs
+<span class="kw">where</span> c1_0.nom=?</pre>
+</div>
+<span id="consultes-sql-natives" class="section-anchor"></span>
+<h2>3. Consultes SQL natives</h2>
+<p>Quan cal fer servir SQL pur (una funció pròpia de PostgreSQL, una consulta ja feta, una optimització), JPA permet executar-lo directament amb <code>createNativeQuery</code>. Aquí s'escriuen <strong>noms de taules i columnes</strong>.</p>
+<span id="obtenir-entitats" class="section-anchor"></span>
+<h3>3.1 Obtenir entitats</h3>
+<p>Si li indiques la classe, l'ORM converteix cada fila en un objecte:</p>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">Java</span>
+    <span class="lang-badge lang-java">Java</span>
+  </div>
+  <pre><span class="ann">@SuppressWarnings</span>(<span class="str">"unchecked"</span>)
+<span class="cl">List</span>&lt;<span class="cl">Alumne</span>&gt; alumnes = em.<span class="fn">createNativeQuery</span>(
+        <span class="str">"SELECT * FROM alumnes WHERE edat &gt;= ?1 ORDER BY nom"</span>, <span class="cl">Alumne</span>.<span class="kw">class</span>)
+    .<span class="fn">setParameter</span>(1, 20)                     <span class="cm">// paràmetres per posició: ?1, ?2...</span>
+    .<span class="fn">getResultList</span>();</pre>
+</div>
+<span id="obtenir-valors" class="section-anchor"></span>
+<h3>3.2 Obtenir valors</h3>
+<p>Sense classe, el resultat és un valor o un <code>Object[]</code> per fila:</p>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">Java</span>
+    <span class="lang-badge lang-java">Java</span>
+  </div>
+  <pre><span class="cm">// Un valor</span>
+<span class="cl">Number</span> total = (<span class="cl">Number</span>) em.<span class="fn">createNativeQuery</span>(
+        <span class="str">"SELECT COUNT(*) FROM alumnes"</span>).<span class="fn">getSingleResult</span>();
+<span class="cl">System</span>.out.<span class="fn">println</span>(<span class="str">"Total: "</span> + total.<span class="fn">longValue</span>());
+
+<span class="cm">// Diverses columnes: cada fila és un Object[]</span>
+<span class="ann">@SuppressWarnings</span>(<span class="str">"unchecked"</span>)
+<span class="cl">List</span>&lt;<span class="cl">Object</span>[]&gt; files = em.<span class="fn">createNativeQuery</span>(
+        <span class="str">"SELECT nom, edat FROM alumnes"</span>).<span class="fn">getResultList</span>();
+<span class="kw">for</span> (<span class="cl">Object</span>[] fila : files) {
+    <span class="cl">System</span>.out.<span class="fn">println</span>(fila[0] + <span class="str">" - "</span> + fila[1]);
+}</pre>
+</div>
+<span id="modificar-dades" class="section-anchor"></span>
+<h3>3.3 Modificar dades</h3>
+<p><code>executeUpdate()</code> executa un <code>UPDATE</code> o un <code>DELETE</code> i retorna les files afectades. Ha d'anar dins d'una transacció:</p>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">Java</span>
+    <span class="lang-badge lang-java">Java</span>
+  </div>
+  <pre>em.<span class="fn">getTransaction</span>().<span class="fn">begin</span>();
+<span class="kw">int</span> files = em.<span class="fn">createNativeQuery</span>(
+        <span class="str">"UPDATE alumnes SET edat = edat + 1 WHERE edat &lt; ?1"</span>)
+    .<span class="fn">setParameter</span>(1, 18)
+    .<span class="fn">executeUpdate</span>();
+em.<span class="fn">getTransaction</span>().<span class="fn">commit</span>();
+<span class="cl">System</span>.out.<span class="fn">println</span>(files + <span class="str">" alumnes actualitzats"</span>);</pre>
+</div>
+<div class="box box-warn">
+  <p class="box-title">Compte</p>
+<p>un <code>UPDATE</code> o <code>DELETE</code> natiu va directament a la base de dades i no actualitza els objectes que l'<code>EntityManager</code> ja té carregats en memòria. Fes aquestes operacions amb un <code>EntityManager</code> nou o abans de carregar els objectes.</p>
+</div>
+<span id="jpql-o-sql" class="section-anchor"></span>
+<h2>4. JPQL o SQL?</h2>
+<table>
+  <thead>
+    <tr><th>Situació</th><th>Opció</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Consultes habituals sobre entitats</td><td>JPQL</td></tr>
+    <tr><td>Navegar per relacions</td><td>JPQL</td></tr>
+    <tr><td>Funcions o tipus propis de PostgreSQL</td><td>SQL natiu</td></tr>
+    <tr><td>Reaprofitar una consulta SQL que ja tens</td><td>SQL natiu</td></tr>
+    <tr><td>Codi que ha de funcionar amb qualsevol SGBD</td><td>JPQL</td></tr>
+  </tbody>
+</table>
+<div class="box box-tip">
+  <p class="box-title">Recorda</p>
+<p>JPQL és la primera opció. L'SQL natiu és la sortida per als casos que JPQL no cobreix.</p>
+</div>
+
+    <div style="height: 60px;"></div>
+</main>
+</div>
+<script>
+  // Highlight sidebar link on scroll, and keep it visible inside the sidebar
+  const anchors = document.querySelectorAll('.section-anchor');
+  const navLinks = document.querySelectorAll('nav.sidebar a');
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.id;
+        navLinks.forEach(a => {
+          const isActive = a.getAttribute('href') === '#' + id;
+          const wasActive = a.classList.contains('active');
+          a.classList.toggle('active', isActive);
+          // si l'enllaç passa a actiu i queda fora de la zona visible del
+          // menú lateral, el desplacem perquè quedi sempre a la vista
+          if (isActive && !wasActive) {
+            a.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          }
+        });
+      }
+    });
+  }, { rootMargin: '-80px 0px -70% 0px' });
+
+  anchors.forEach(a => observer.observe(a));
+</script>
+
+<!-- ══════════════════════════════════════
+     MERMAID — carregat des d'un CDN i
+     inicialitzat/executat manualment (sense
+     startOnLoad), tal com defineix l'apunt .md
+═══════════════════════════════════════ -->
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+  // Tema fet a mida perquè els diagrames comparteixin el fons fosc de la
+  // pàgina i les línies/fletxes es dibuixin en blanc (alt contrast). Els
+  // colors de les caixes (classDef del propi .md) es mantenen intactes.
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: 'loose',
+    theme: 'base',
+    fontFamily: "Inter, 'Segoe UI', sans-serif",
+    themeVariables: {
+      background:          '#12151f',
+      mainBkg:              '#1a1d27',
+      primaryColor:         '#1a1d27',
+      primaryTextColor:     '#e2e6f0',
+      primaryBorderColor:   '#2e3248',
+      secondaryColor:       '#222636',
+      secondaryTextColor:   '#e2e6f0',
+      secondaryBorderColor: '#2e3248',
+      tertiaryColor:        '#1a1d27',
+      tertiaryTextColor:    '#e2e6f0',
+      tertiaryBorderColor:  '#2e3248',
+      lineColor:            '#ffffff',
+      defaultLinkColor:     '#ffffff',
+      textColor:            '#e2e6f0',
+      titleColor:           '#e2e6f0',
+      nodeTextColor:        '#e2e6f0',
+      edgeLabelBackground:  '#12151f',
+      clusterBkg:           '#1a1d27',
+      clusterBorder:        '#4a4f6a',
+      /* seqüència */
+      actorBkg:             '#1a1d27',
+      actorBorder:          '#4a4f6a',
+      actorTextColor:       '#e2e6f0',
+      actorLineColor:       '#ffffff',
+      signalColor:          '#ffffff',
+      signalTextColor:      '#e2e6f0',
+      labelBoxBkgColor:     '#1a1d27',
+      labelBoxBorderColor:  '#4a4f6a',
+      labelTextColor:       '#e2e6f0',
+      loopTextColor:        '#e2e6f0',
+      noteBkgColor:         '#222636',
+      noteBorderColor:      '#4a4f6a',
+      noteTextColor:        '#e2e6f0',
+      activationBkgColor:   '#222636',
+      activationBorderColor:'#4a4f6a',
+      sequenceNumberColor:  '#0f1117'
+    },
+    flowchart:  { useMaxWidth: false, htmlLabels: true, padding: 16 },
+    sequence:   { useMaxWidth: false, actorFontSize: 15, messageFontSize: 15, noteFontSize: 14 }
+  });
+
+  mermaid.run({ querySelector: '.mermaid' });
+</script>
+
+</body>
+</html>

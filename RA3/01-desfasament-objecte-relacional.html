@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>El desfasament objecte-relacional – DAM · RA3</title>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0f1117;
+      --surface:     #1a1d27;
+      --surface2:    #222636;
+      --border:      #2e3248;
+      --accent:      #7c6af7;
+      --accent2:     #4fc3f7;
+      --accent3:     #43e97b;
+      --accent4:     #f8a94f;
+      --accent5:     #f06292;
+      --text:        #e2e6f0;
+      --muted:       #8891aa;
+      --code-bg:     #12151f;
+      --tag-dto:     #3a2f70;
+      --tag-mapper:  #1a3a2f;
+      --tag-service: #3a2810;
+      --tag-ctrl:    #2c1a3a;
+      --font-mono:   'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+      --font-sans:   'Inter', 'Segoe UI', system-ui, sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 15px;
+    }
+
+    /* ── Layout ── */
+    .page-wrap { display: flex; min-height: 100vh; }
+
+    nav.sidebar {
+      width: 260px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* capçalera: fixa, no fa scroll amb la resta del menú */
+    nav.sidebar .logo {
+      flex-shrink: 0;
+      padding: 22px 20px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    nav.sidebar .logo .eyebrow {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+    }
+
+    nav.sidebar .logo h2 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.3;
+      margin: 0;
+    }
+
+    nav.sidebar .logo .topic {
+      display: block;
+      font-size: 11px;
+      color: var(--accent2);
+      margin-top: 4px;
+    }
+
+    /* bloc d'enllaços: és l'únic que fa scroll intern */
+    nav.sidebar .sidebar-links {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 14px 0 24px;
+    }
+
+    nav.sidebar ul { list-style: none; }
+
+    nav.sidebar ul li a {
+      display: block;
+      padding: 7px 20px;
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 13px;
+      transition: all .15s;
+      border-left: 3px solid transparent;
+    }
+
+    nav.sidebar ul li a:hover,
+    nav.sidebar ul li a.active {
+      color: var(--text);
+      background: var(--surface2);
+      border-left-color: var(--accent);
+    }
+
+    nav.sidebar ul .section-label {
+      padding: 14px 20px 4px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    main {
+      flex: 1;
+      max-width: 940px;
+      padding: 48px 56px;
+      overflow-x: hidden;
+    }
+
+    /* ── Typography ── */
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 12px;
+      line-height: 1.2;
+    }
+
+    h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text);
+      margin: 52px 0 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--accent2);
+      margin: 32px 0 10px;
+    }
+
+    h4 {
+      font-size: .95rem;
+      font-weight: 600;
+      color: var(--accent4);
+      margin: 22px 0 8px;
+    }
+
+    p { margin-bottom: 14px; color: var(--text); }
+    p + ul, p + ol { margin-top: -6px; }
+
+    ul, ol { padding-left: 20px; margin-bottom: 14px; }
+    li { margin-bottom: 6px; }
+
+    strong { color: var(--text); font-weight: 600; }
+    em { color: var(--accent4); font-style: italic; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: .82em;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      color: var(--accent3);
+    }
+
+    /* ── Hero ── */
+    .hero {
+      background: linear-gradient(135deg, #1a1d27 0%, #1e1633 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 40px;
+      margin-bottom: 32px;
+    }
+
+    .hero .subtitle {
+      color: var(--muted);
+      font-size: 1rem;
+      margin-top: 8px;
+      margin-bottom: 0;
+    }
+
+    .hero .tags { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1px solid;
+    }
+
+    .tag-dto    { background: var(--tag-dto);     border-color: var(--accent);  color: var(--accent); }
+    .tag-mapper { background: var(--tag-mapper);  border-color: var(--accent3); color: var(--accent3); }
+    .tag-svc    { background: var(--tag-service); border-color: var(--accent4); color: var(--accent4); }
+    .tag-ctrl   { background: var(--tag-ctrl);    border-color: var(--accent5); color: var(--accent5); }
+    .tag-spring { background: #1a2233; border-color: var(--accent2); color: var(--accent2); }
+
+    /* ── Info boxes ── */
+    .box {
+      border-radius: 10px;
+      padding: 18px 22px;
+      margin: 20px 0;
+      border-left: 4px solid;
+    }
+
+    .box-info    { background: #151c30; border-color: var(--accent2); }
+    .box-tip     { background: #111f1a; border-color: var(--accent3); }
+    .box-warn    { background: #1f1a11; border-color: var(--accent4); }
+    .box-concept { background: #17142a; border-color: var(--accent); }
+    .box-criteri { background: #2a1030; border-color: var(--accent5); }
+
+    .box .box-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      margin-bottom: 8px;
+    }
+
+    .box-info    .box-title { color: var(--accent2); }
+    .box-tip     .box-title { color: var(--accent3); }
+    .box-warn    .box-title { color: var(--accent4); }
+    .box-concept .box-title { color: var(--accent); }
+    .box-criteri .box-title { color: var(--accent5); }
+
+    .box p:last-child { margin-bottom: 0; }
+    .box ul:last-child { margin-bottom: 0; }
+
+    /* llista de criteris d'avaluació — pensada per acollir-ne un o més */
+    .criteria-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .criteria-list li {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 0;
+    }
+
+    .criteria-code {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--tag-ctrl);
+      border: 1px solid var(--accent5);
+      color: var(--accent5);
+      padding: 2px 9px;
+      border-radius: 20px;
+    }
+
+    .criteria-text { color: var(--text); }
+
+    /* ── Code blocks ── */
+    .code-wrap {
+      margin: 18px 0 24px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface2);
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .code-header .filename {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .code-header .lang-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .lang-java    { background: #2a1e0e; color: var(--accent4); border: 1px solid #6a3e0e; }
+    .lang-dto     { background: #1e1040; color: var(--accent);  border: 1px solid #4a30a0; }
+    .lang-mapper  { background: #0e2018; color: var(--accent3); border: 1px solid #1e6040; }
+    .lang-service { background: #201808; color: #f0c040;        border: 1px solid #604020; }
+    .lang-ctrl    { background: #1a0820; color: var(--accent5); border: 1px solid #602080; }
+
+    pre {
+      background: var(--code-bg);
+      padding: 20px 22px;
+      overflow-x: auto;
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.65;
+      color: #c8d0e8;
+    }
+
+    /* Syntax highlight via spans */
+    .kw  { color: #c084fc; }   /* keyword */
+    .cl  { color: #93c5fd; }   /* class name */
+    .fn  { color: #67e8f9; }   /* function/method */
+    .str { color: #86efac; }   /* string */
+    .ann { color: #fb923c; }   /* annotation */
+    .cm  { color: #6b7280; font-style: italic; } /* comment */
+    .hl  { background: #2a2d3e; display: block; margin: 0 -22px; padding: 0 22px; } /* highlight line */
+
+    /* ── Diagrams (Mermaid) ── */
+    .mermaid-frame {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 28px 20px;
+      margin: 20px 0;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+    }
+
+    .mermaid-frame .mermaid {
+      display: block;
+      width: 100%;
+    }
+
+    .mermaid-frame svg {
+      width: 100%;
+      height: auto;
+      min-width: 640px;
+    }
+
+    /* diagrames més senzills (8.1, 9.1, connexió directa) que no cal
+       estirar a tota l'amplada del contenidor */
+    .mermaid-frame--compact .mermaid {
+      width: auto;
+    }
+
+    .mermaid-frame--compact svg {
+      width: auto;
+      max-width: 460px;
+      min-width: 0;
+    }
+
+    /* ── Comparació taula ── */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 20px 0;
+    }
+
+    .compare-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .compare-card .cc-header {
+      padding: 12px 18px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .cc-header.request { background: #1e1633; color: var(--accent); border-bottom: 1px solid #2e2050; }
+    .cc-header.response { background: #0e2018; color: var(--accent3); border-bottom: 1px solid #1e4030; }
+    .cc-header.good { background: #0e2018; color: var(--accent3); border-bottom: 1px solid #1e4030; }
+    .cc-header.bad  { background: #2a1030; color: var(--accent5); border-bottom: 1px solid #4a1a3a; }
+
+    .compare-card pre { font-size: 12px; }
+    .compare-body { padding: 16px 20px; }
+    .compare-body ul { margin-bottom: 0; }
+
+    /* ── Step by step ── */
+    .steps { counter-reset: step; margin: 20px 0; }
+
+    .step {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 32px;
+      padding-bottom: 32px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .step:last-child { border-bottom: none; }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 800;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    .step-body { flex: 1; }
+    .step-body h3 { margin-top: 0; }
+
+    /* ── Table ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 18px 0;
+      font-size: 13.5px;
+    }
+
+    th {
+      background: var(--surface2);
+      color: var(--text);
+      font-weight: 700;
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tr:hover td { background: var(--surface); }
+
+    td code { font-size: .8em; }
+
+    /* ── Section divider ── */
+    .section-anchor { display: block; position: relative; top: -80px; visibility: hidden; }
+
+    /* ── Print ── */
+    @media print {
+      nav.sidebar { display: none; }
+      main { max-width: 100%; padding: 20px; }
+      .hero { break-inside: avoid; }
+      .step { break-inside: avoid; }
+      h2 { break-before: page; }
+      pre { white-space: pre-wrap; }
+    }
+
+    .lang-sql   { background: #0e2018; color: var(--accent3); border: 1px solid #1e6040; }
+    .lang-xml   { background: #1e1040; color: var(--accent);  border: 1px solid #4a30a0; }
+    .lang-props { background: #201808; color: #f0c040;        border: 1px solid #604020; }
+    .lang-shell { background: #1a0820; color: var(--accent5); border: 1px solid #602080; }
+    .lang-text  { background: #1a1d27; color: var(--muted);   border: 1px solid var(--border); }
+
+    /* ── Figures ── */
+    .figure { margin: 20px 0 24px; text-align: center; }
+    .figure img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); background: #fff; }
+    .figure figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+<div class="page-wrap">
+
+  <!-- ══════════════════════════════════════
+       SIDEBAR
+  ═══════════════════════════════════════ -->
+  <nav class="sidebar">
+    <div class="logo">
+      <span class="eyebrow">ACCÉS A DADES · RA3</span>
+      <span class="topic">El desfasament objecte-relacional</span>
+    </div>
+    <div class="sidebar-links">
+      <ul>
+
+        <li class="section-label">Introducció</li>
+        <li><a href="#criteris">Criteris d'avaluació</a></li>
+        <li><a href="#objectius">Què aprendràs</a></li>
+
+        <li class="section-label">El problema</li>
+        <li><a href="#dues-visions">1. Dues visions diferents</a></li>
+        <li><a href="#fisiofino">2. L'exemple: FiSioFiNo</a></li>
+        <li><a href="#base-de-dades">2.1 Com ho veu la base de dades</a></li>
+        <li><a href="#java">2.2 Com ho pensem en Java</a></li>
+        <li><a href="#diferencies">3. De JDBC a ORM</a></li>
+        <li><a href="#relacions">3.1 Les relacions</a></li>
+        <li><a href="#forma">3.2 La forma de les dades</a></li>
+        <li><a href="#identitat">3.3 La identitat</a></li>
+        <li><a href="#noms-tipus">3.4 Noms i tipus</a></li>
+        <li><a href="#resum-diferencies">3.5 Resum</a></li>
+        <li><a href="#codi-repetitiu">4. El resultat: molt codi repetitiu</a></li>
+
+        <li class="section-label">Les solucions</li>
+        <li><a href="#solucions">5. Quines solucions hi ha?</a></li>
+        <li><a href="#orm">6. Què és un ORM</a></li>
+        <li><a href="#que-guanyem">6.1 Què guanyem amb un ORM</a></li>
+        <li><a href="#avantatges">6.2 Avantatges i inconvenients</a></li>
+        <li><a href="#altres-llenguatges">6.3 ORM en altres llenguatges</a></li>
+        <li><a href="#altres-solucions">7. Les altres solucions, en breu</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- ══════════════════════════════════════
+       MAIN
+  ═══════════════════════════════════════ -->
+  <main>
+
+    <!-- HERO -->
+    <div class="hero">
+      <h1>El desfasament objecte-relacional</h1>
+      <p class="subtitle">
+        Per què guardar objectes Java en una base de dades relacional no és immediat, quines
+        diferències hi ha entre tots dos models i quines solucions tenim, amb l'aplicació
+        <em>FiSioFiNo</em> com a exemple.
+      </p>
+      <div class="tags">
+        <span class="tag tag-dto">DAM</span>
+        <span class="tag tag-mapper">RA3</span>
+        <span class="tag tag-svc">ORM</span>
+      </div>
+    </div>
+
+    <span id="criteris" class="section-anchor"></span>
+    <div class="box box-criteri">
+      <p class="box-title">Criteris d'avaluació relacionats</p>
+      <ul class="criteria-list">
+        <li>
+          <span class="criteria-code">3.1</span>
+          <span class="criteria-text">Caracteritza el concepte de mapatge objecte-relacional.</span>
+        </li>
+        <li>
+          <span class="criteria-code">3.2</span>
+          <span class="criteria-text">Caracteritza les eines ORM més utilitzades.</span>
+        </li>
+      </ul>
+    </div>
+
+    <span id="objectius" class="section-anchor"></span>
+    <div class="box box-concept">
+      <p class="box-title">Què aprendràs</p>
+      <p>En acabar aquesta unitat has de ser capaç de:</p>
+      <ul>
+        <li>Explicar què és el <strong>desfasament objecte-relacional</strong> i per què apareix.</li>
+        <li>Identificar les diferències entre el model d'objectes i el model relacional: <strong>relacions</strong>, <strong>forma de les dades</strong>, <strong>identitat</strong>, <strong>noms i tipus</strong>.</li>
+        <li>Reconèixer el codi repetitiu que comporta fer la traducció a mà amb JDBC.</li>
+        <li>Explicar què és un <strong>ORM</strong>, què ens aporta i quins inconvenients té.</li>
+        <li>Conèixer les altres solucions: BD objecte-relacionals i BD orientades a objectes.</li>
+      </ul>
+    </div>
+
+
+    <!-- ══════════════════════
+         1. DUES VISIONS DIFERENTS
+    ═══════════════════════ -->
+    <span id="dues-visions" class="section-anchor"></span>
+    <h2>1. Dues visions diferents per representar la mateixa informació</h2>
+
+    <table>
+      <thead>
+        <tr><th>Programació orientada a objectes</th><th>Base de dades relacional</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Classes i objectes</td><td>Taules i files</td></tr>
+        <tr><td>Atributs</td><td>Columnes</td></tr>
+        <tr><td>Referències entre objectes</td><td>Claus primàries i foranes</td></tr>
+        <tr><td>Llistes d'objectes com atributs d'altres objectes</td><td>Una altra taula, una clau forana i un <code>JOIN</code></td></tr>
+      </tbody>
+    </table>
+
+    <div class="box box-concept">
+      <p class="box-title">Definició</p>
+      <p>
+        El <strong>desfasament objecte-relacional</strong> sorgeix quan fem servir tots dos models
+        junts: cadascun resol de manera diferent un mateix problema, representar la informació.
+      </p>
+    </div>
+
+    <p>
+      Per guardar un objecte, el programa l'ha de <strong>convertir en files</strong> d'una o més
+      taules; per llegir-lo, ha de <strong>convertir les files en objectes</strong>.
+    </p>
+
+
+    <!-- ══════════════════════
+         2. L'EXEMPLE: FISIOFINO
+    ═══════════════════════ -->
+    <span id="fisiofino" class="section-anchor"></span>
+    <h2>2. L'exemple: FiSioFiNo</h2>
+
+    <ul>
+      <li>Una xarxa de clíniques de fisioteràpia.</li>
+      <li>El programa llegeix l'historial de salut del pacient (fitxer XML).</li>
+      <li>Guarda a PostgreSQL, amb JDBC:
+        <ul>
+          <li>les dades bàsiques del pacient,</li>
+          <li>les seves malalties i en quin estat estan,</li>
+          <li>la medicació (tractament).</li>
+        </ul>
+      </li>
+    </ul>
+
+    <span id="base-de-dades" class="section-anchor"></span>
+    <h3>2.1 Com ho veu la base de dades</h3>
+
+    <figure class="figure">
+      <img src="data:image/png;base64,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" alt="Model relacional de FiSioFiNo" />
+      <figcaption>Model relacional de FiSioFiNo</figcaption>
+    </figure>
+
+    <ul>
+      <li><code>Patient</code>: les dades del pacient.</li>
+      <li><code>Disease</code>: les malalties (codi SNOMED i nom).</li>
+      <li><code>Patient_disease</code>: uneix pacient i malaltia, amb l'estat (<code>status</code>) i el tractament (<code>treatments</code>).</li>
+    </ul>
+
+    <span id="java" class="section-anchor"></span>
+    <h3>2.2 Com ho pensem en Java</h3>
+
+    <p>Per a nosaltres, un pacient <strong>té</strong> unes malalties:</p>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="filename">Pacient.java</span>
+        <span class="lang-badge lang-java">Java</span>
+      </div>
+      <pre><span class="kw">public</span> <span class="kw">class</span> <span class="cl">Pacient</span> {
+    <span class="kw">private</span> <span class="kw">int</span> idPacient;
+    <span class="kw">private</span> <span class="cl">String</span> nom;
+    <span class="kw">private</span> <span class="cl">String</span> cognom;
+    <span class="kw">private</span> <span class="cl">String</span> dniNie;
+    <span class="kw">private</span> <span class="cl">List</span>&lt;<span class="cl">MalaltiaPacient</span>&gt; malalties;
+}</pre>
+    </div>
+
+    <p>
+      A la base de dades, en canvi, la llista no existeix: hi ha <strong>tres taules</strong>
+      unides per <strong>claus</strong>.
+    </p>
+
+
+    <!-- ══════════════════════
+         3. LES DIFERÈNCIES: DE JDBC A ORM
+    ═══════════════════════ -->
+    <span id="diferencies" class="section-anchor"></span>
+    <h2>3. Les diferències: de JDBC a ORM</h2>
+
+    <p>Ara veurem quatre diferències entre els dos models. A cada una ens fixarem en tres coses:</p>
+    <ol>
+      <li><strong>El problema:</strong> què no encaixa entre objectes i taules.</li>
+      <li><strong>Amb JDBC:</strong> com ho vam resoldre a mà a FiSioFiNo.</li>
+      <li><strong>Amb un ORM:</strong> com ho resol l'eina per nosaltres.</li>
+    </ol>
+
+    <div class="box box-info">
+      <p>
+        Les anotacions JPA (<code>@Entity</code>, <code>@Id</code>, <code>@Column</code>...) les
+        veurem en detall més endavant. Ara només cal entendre la idea:
+        <strong>descrivim la correspondència una vegada, i l'ORM fa la feina cada vegada</strong>.
+      </p>
+    </div>
+
+    <!-- 3.1 RELACIONS -->
+    <span id="relacions" class="section-anchor"></span>
+    <h3>3.1 Diferència 1: les relacions</h3>
+
+    <div class="box box-warn">
+      <p class="box-title">El problema</p>
+      <p>
+        En Java, un pacient <strong>té</strong> una llista de malalties i n'hi ha prou amb cridar
+        <code>pacient.getMalalties()</code>. A la base de dades, aquesta llista no existeix: hi ha
+        una taula intermèdia (<code>patient_disease</code>) i unes claus foranes.
+      </p>
+    </div>
+
+    <h4>Amb JDBC</h4>
+    <p>
+      Per obtenir les malalties d'un pacient, <code>findDiseaseBydniNie</code> havia d'escriure un
+      <code>JOIN</code> de tres taules i, després, recórrer el <code>ResultSet</code> per omplir la
+      llista a mà:
+    </p>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="filename">GestioPacients · findDiseaseBydniNie</span>
+        <span class="lang-badge lang-sql">SQL</span>
+      </div>
+      <pre><span class="kw">SELECT</span> p.given_name, p.family_name,
+       d.snomed_code, d.name_disease,
+       pd.status, pd.treatments
+<span class="kw">FROM</span> patient p
+<span class="kw">JOIN</span> patient_disease pd <span class="kw">ON</span> p.id_patient = pd.id_patient
+<span class="kw">JOIN</span> disease d          <span class="kw">ON</span> d.snomed_code = pd.snomed_code
+<span class="kw">WHERE</span> p.dni_nie = ?;</pre>
+    </div>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="filename">GestioPacients · findDiseaseBydniNie</span>
+        <span class="lang-badge lang-java">Java</span>
+      </div>
+      <pre><span class="kw">while</span> (rs.<span class="fn">next</span>()) {
+    <span class="cl">MalaltiaPacient</span> mp = <span class="kw">new</span> <span class="cl">MalaltiaPacient</span>(rs.<span class="fn">getString</span>(<span class="str">"family_name"</span>),
+            rs.<span class="fn">getString</span>(<span class="str">"given_name"</span>), rs.<span class="fn">getString</span>(<span class="str">"snomed_code"</span>), ...);
+    malaltiespacient.<span class="fn">add</span>(mp);
+}</pre>
+    </div>
+
+    <h4>Amb un ORM</h4>
+    <p>
+      Indiquem <strong>una sola vegada</strong>, a la classe, que un pacient té moltes malalties.
+      A partir d'aquí, l'ORM genera el <code>JOIN</code> quan accedim a la llista:
+    </p>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="filename">Pacient.java</span>
+        <span class="lang-badge lang-java">Java</span>
+      </div>
+      <pre><span class="ann">@Entity</span>
+<span class="kw">public</span> <span class="kw">class</span> <span class="cl">Pacient</span> {
+    <span class="ann">@Id</span>
+    <span class="kw">private</span> <span class="kw">int</span> idPacient;
+
+    <span class="ann">@OneToMany</span>(mappedBy = <span class="str">"pacient"</span>)      <span class="cm">// un pacient → moltes malalties</span>
+    <span class="kw">private</span> <span class="cl">List</span>&lt;<span class="cl">MalaltiaPacient</span>&gt; malalties;
+}</pre>
+    </div>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="filename">Ús</span>
+        <span class="lang-badge lang-java">Java</span>
+      </div>
+      <pre><span class="cl">Pacient</span> p = em.<span class="fn">find</span>(<span class="cl">Pacient</span>.<span class="kw">class</span>, idPacient);
+<span class="cl">List</span>&lt;<span class="cl">MalaltiaPacient</span>&gt; llista = p.<span class="fn">getMalalties</span>();   <span class="cm">// l'ORM fa el JOIN per nosaltres</span></pre>
+    </div>
+
+    <!-- 3.2 FORMA DE LES DADES -->
+    <span id="forma" class="section-anchor"></span>
+    <h3>3.2 Diferència 2: la forma de les dades</h3>
+
+    <div class="box box-warn">
+      <p class="box-title">El problema</p>
+      <p>
+        El resultat d'un <code>JOIN</code> és <strong>una sola taula plana</strong>: una fila per
+        cada malaltia, i les dades del pacient <strong>es repeteixen</strong> a cada fila. En canvi,
+        els objectes formen una estructura en arbre: <strong>un</strong> pacient amb
+        <strong>una llista</strong> de malalties.
+      </p>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th>given_name</th><th>family_name</th><th>snomed_code</th><th>name_disease</th><th>status</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Anna</td><td>Puig</td><td>111</td><td>Malaltia A</td><td>active</td></tr>
+        <tr><td>Anna</td><td>Puig</td><td>222</td><td>Malaltia B</td><td>resolved</td></tr>
+        <tr><td>Anna</td><td>Puig</td><td>333</td><td>Malaltia C</td><td>active</td></tr>
+      </tbody>
+    </table>
+
+    <h4>Amb JDBC</h4>
+    <p>
+      Vam adaptar el model a la forma de la consulta. La classe <code>MalaltiaPacient</code> és, en
+      realitat, <strong>una fila del <code>JOIN</code></strong>: guarda el nom i els cognoms del
+      pacient, el codi i el nom de la malaltia, l'estat i el tractament. Les dades de l'Anna es
+      copien a tres objectes diferents.
+    </p>
+    <p>
+      L'enunciat mateix diu que <strong>no és el disseny més ortodox</strong>: el model d'objectes
+      s'adapta a la consulta, i no al revés.
+    </p>
+
+    <h4>Amb un ORM</h4>
+    <p>
+      Les classes poden seguir el model real. <code>MalaltiaPacient</code> ja no copia les dades
+      del pacient: només <strong>apunta</strong> al pacient i a la malaltia, i guarda el que és seu
+      (l'estat i el tractament):
+    </p>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="filename">MalaltiaPacient.java</span>
+        <span class="lang-badge lang-java">Java</span>
+      </div>
+      <pre><span class="ann">@Entity</span>
+<span class="kw">public</span> <span class="kw">class</span> <span class="cl">MalaltiaPacient</span> {
+    <span class="cm">// (clau primària omesa per simplificar)</span>
+
+    <span class="ann">@ManyToOne</span>
+    <span class="kw">private</span> <span class="cl">Pacient</span> pacient;        <span class="cm">// referència a l'objecte, no una còpia de les dades</span>
+
+    <span class="ann">@ManyToOne</span>
+    <span class="kw">private</span> <span class="cl">Malaltia</span> malaltia;
+
+    <span class="kw">private</span> <span class="cl">String</span> status;
+    <span class="kw">private</span> <span class="cl">String</span> treatments;
+}</pre>
+    </div>
+
+    <div class="box box-tip">
+      <p>
+        L'ORM construeix l'arbre: <strong>un sol</strong> objecte <code>Pacient</code> (l'Anna)
+        amb una llista de tres <code>MalaltiaPacient</code>.
+      </p>
+    </div>
+
+    <!-- 3.3 IDENTITAT -->
+    <span id="identitat" class="section-anchor"></span>
+    <h3>3.3 Diferència 3: la identitat</h3>
+
+    <div class="box box-warn">
+      <p class="box-title">El problema</p>
+      <p>Cada model decideix d'una manera diferent si dues coses són "la mateixa":</p>
+      <ul>
+        <li><strong>Base de dades:</strong> un pacient s'identifica per la clau primària <code>id_patient</code>.</li>
+        <li><strong>Java:</strong> dos objectes són el mateix només si són <strong>el mateix objecte en memòria</strong> (<code>==</code>).</li>
+      </ul>
+    </div>
+
+    <h4>Amb JDBC</h4>
+    <p>
+      Cada vegada que consultàvem, creàvem un objecte nou amb <code>new Pacient(...)</code>. Dues
+      consultes del mateix pacient donaven <strong>dos objectes diferents</strong>:
+    </p>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="filename">Controlador</span>
+        <span class="lang-badge lang-java">Java</span>
+      </div>
+      <pre><span class="cl">Pacient</span> p1 = gestioPacients.<span class="fn">findBydniNie</span>(<span class="str">"12345678A"</span>);
+<span class="cl">Pacient</span> p2 = gestioPacients.<span class="fn">findBydniNie</span>(<span class="str">"12345678A"</span>);
+<span class="cl">System</span>.out.<span class="fn">println</span>(p1 == p2);   <span class="cm">// false: la mateixa fila, dos objectes</span></pre>
+    </div>
+
+    <p>A més, la identitat de la base de dades l'havíem de gestionar nosaltres:</p>
+    <ul>
+      <li>Per inserir una fila a <code>patient_disease</code>, <code>CreateMalaltiaPacient</code> primer crida <code>findBydniNie</code> només per saber l'<code>id_patient</code> i posar-lo a la clau forana.</li>
+      <li><code>updateStatus(int idPacient, ...)</code> necessita l'<code>id</code>, així que <strong>primer</strong> cal buscar el pacient per DNI.</li>
+      <li>Abans d'inserir, cal comprovar a mà que no hi hagi duplicats: <code>findBydniNie</code>, <code>findMalaltia</code>, <code>findMalaltiaPacient</code>.</li>
+    </ul>
+
+    <h4>Amb un ORM</h4>
+    <p>
+      Marquem amb <code>@Id</code> quin atribut correspon a la clau primària. Dins d'una mateixa
+      sessió (<code>EntityManager</code>), <strong>una fila correspon a un sol objecte</strong>:
+    </p>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="filename">Ús</span>
+        <span class="lang-badge lang-java">Java</span>
+      </div>
+      <pre><span class="cl">Pacient</span> p1 = em.<span class="fn">find</span>(<span class="cl">Pacient</span>.<span class="kw">class</span>, 7);
+<span class="cl">Pacient</span> p2 = em.<span class="fn">find</span>(<span class="cl">Pacient</span>.<span class="kw">class</span>, 7);
+<span class="cl">System</span>.out.<span class="fn">println</span>(p1 == p2);   <span class="cm">// true: el segon cop ni tan sols va a la BD</span></pre>
+    </div>
+
+    <p>
+      I per relacionar objectes, treballem amb <strong>objectes</strong>, no amb <code>id</code>: fem
+      <code>malaltiaPacient.setPacient(pacient)</code>, i l'ORM s'encarrega de posar
+      l'<code>id_patient</code> a la clau forana.
+    </p>
+
+    <!-- 3.4 NOMS I TIPUS -->
+    <span id="noms-tipus" class="section-anchor"></span>
+    <h3>3.4 Diferència 4: noms i tipus</h3>
+
+    <div class="box box-warn">
+      <p class="box-title">El problema</p>
+      <p>Les columnes i els atributs no es diuen igual, i els tipus tampoc coincideixen.</p>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th>Columna (SQL)</th><th>Atribut (Java)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>given_name</code> (<code>VARCHAR</code>)</td><td><code>nom</code> (<code>String</code>)</td></tr>
+        <tr><td><code>family_name</code> (<code>VARCHAR</code>)</td><td><code>cognom</code> (<code>String</code>)</td></tr>
+        <tr><td><code>birth_date</code> (<code>DATE</code>)</td><td><code>dataNaixement</code> (<code>LocalDate</code>)</td></tr>
+        <tr><td><code>dni_nie</code> (<code>VARCHAR</code>)</td><td><code>dniNie</code> (<code>String</code>)</td></tr>
+      </tbody>
+    </table>
+
+    <h4>Amb JDBC</h4>
+    <p>Fèiem la correspondència <strong>a mà, i a cada consulta</strong>. Ho fèiem en els dos sentits:</p>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="filename">GestioPacients</span>
+        <span class="lang-badge lang-java">Java</span>
+      </div>
+      <pre><span class="cm">// Per guardar (CreatePatient): atribut → columna, per posició</span>
+ps.<span class="fn">setString</span>(1, p.<span class="fn">getNom</span>());                         <span class="cm">// 1 = given_name</span>
+ps.<span class="fn">setObject</span>(3, p.<span class="fn">getDataNaixement</span>());               <span class="cm">// 3 = birth_date</span>
+
+<span class="cm">// Per llegir (findBydniNie, findAllPacients): columna → atribut, per nom</span>
+rs.<span class="fn">getString</span>(<span class="str">"given_name"</span>);
+rs.<span class="fn">getObject</span>(<span class="str">"birth_date"</span>, <span class="cl">LocalDate</span>.<span class="kw">class</span>);</pre>
+    </div>
+
+    <div class="box box-warn">
+      <p class="box-title">Compte</p>
+      <p>
+        Si canvia el nom d'una columna, cal revisar <strong>totes</strong> les cadenes SQL, i els
+        errors no apareixen fins que s'executa el programa.
+      </p>
+    </div>
+
+    <h4>Amb un ORM</h4>
+    <p>
+      La correspondència es declara <strong>una sola vegada</strong>, a la classe. L'ORM la fa
+      servir per a totes les operacions i converteix els tipus automàticament:
+    </p>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="filename">Pacient.java</span>
+        <span class="lang-badge lang-java">Java</span>
+      </div>
+      <pre><span class="ann">@Entity</span>
+<span class="ann">@Table</span>(name = <span class="str">"patient"</span>)
+<span class="kw">public</span> <span class="kw">class</span> <span class="cl">Pacient</span> {
+
+    <span class="ann">@Column</span>(name = <span class="str">"given_name"</span>)
+    <span class="kw">private</span> <span class="cl">String</span> nom;
+
+    <span class="ann">@Column</span>(name = <span class="str">"birth_date"</span>)
+    <span class="kw">private</span> <span class="cl">LocalDate</span> dataNaixement;   <span class="cm">// DATE ↔ LocalDate, automàticament</span>
+}</pre>
+    </div>
+
+    <!-- 3.5 RESUM -->
+    <span id="resum-diferencies" class="section-anchor"></span>
+    <h3>3.5 Resum de les diferències</h3>
+
+    <table>
+      <thead>
+        <tr><th>Diferència</th><th>Amb JDBC (FiSioFiNo)</th><th>Amb un ORM</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Relacions</strong></td><td><code>JOIN</code> escrit a mà i llista omplerta amb un <code>while</code></td><td><code>@OneToMany</code> i <code>pacient.getMalalties()</code></td></tr>
+        <tr><td><strong>Forma de les dades</strong></td><td><code>MalaltiaPacient</code> copia les dades de cada fila del <code>JOIN</code></td><td>Les classes segueixen el model; l'ORM construeix l'arbre</td></tr>
+        <tr><td><strong>Identitat</strong></td><td>Cada consulta crea un objecte nou; els <code>id</code> es busquen a mà</td><td><code>@Id</code> i una fila = un objecte dins la sessió</td></tr>
+        <tr><td><strong>Noms i tipus</strong></td><td><code>setString(1, ...)</code> i <code>getString("given_name")</code> a cada consulta</td><td><code>@Column</code> una sola vegada; tipus convertits automàticament</td></tr>
+      </tbody>
+    </table>
+
+
+    <!-- ══════════════════════
+         4. CODI REPETITIU
+    ═══════════════════════ -->
+    <span id="codi-repetitiu" class="section-anchor"></span>
+    <h2>4. El resultat: molt codi repetitiu</h2>
+
+    <p>Amb JDBC, per cada consulta hem de:</p>
+    <ol>
+      <li>Escriure l'SQL.</li>
+      <li>Preparar el <code>PreparedStatement</code> i passar-hi els paràmetres.</li>
+      <li>Recórrer el <code>ResultSet</code>.</li>
+      <li>Crear els objectes <strong>camp per camp</strong>.</li>
+    </ol>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="filename">Recorregut del ResultSet</span>
+        <span class="lang-badge lang-java">Java</span>
+      </div>
+      <pre><span class="kw">while</span> (rs.<span class="fn">next</span>()) {
+    <span class="cl">MalaltiaPacient</span> mp = <span class="kw">new</span> <span class="cl">MalaltiaPacient</span>();
+    mp.<span class="fn">setNom</span>(rs.<span class="fn">getString</span>(<span class="str">"given_name"</span>));
+    mp.<span class="fn">setStatus</span>(rs.<span class="fn">getString</span>(<span class="str">"status"</span>));
+    <span class="cm">// ... un camp rere l'altre</span>
+    llista.<span class="fn">add</span>(mp);
+}</pre>
+    </div>
+
+    <p>I per inserir, el camí invers.</p>
+
+
+    <!-- ══════════════════════
+         5. QUINES SOLUCIONS HI HA?
+    ═══════════════════════ -->
+    <span id="solucions" class="section-anchor"></span>
+    <h2>5. Quines solucions hi ha?</h2>
+
+    <ol>
+      <li><strong>Fer la traducció a mà amb JDBC</strong> (com a FiSioFiNo), ben organitzada en classes d'interacció amb la BD (com <code>GestioPacients</code>).</li>
+      <li><strong>Fer servir un ORM</strong> (<em>Object-Relational Mapping</em>).</li>
+      <li><strong>Canviar de tipus de base de dades</strong> (objecte-relacional o orientada a objectes).</li>
+    </ol>
+
+
+    <!-- ══════════════════════
+         6. QUÈ ÉS UN ORM
+    ═══════════════════════ -->
+    <span id="orm" class="section-anchor"></span>
+    <h2>6. Què és un ORM</h2>
+
+    <div class="box box-concept">
+      <p class="box-title">Definició</p>
+      <p>
+        Un <strong>ORM</strong> és una <strong>biblioteca que fa la traducció per nosaltres</strong>.
+        Nosaltres indiquem <strong>quina classe correspon a quina taula</strong> i
+        <strong>quin atribut a quina columna</strong>.
+      </p>
+    </div>
+
+    <p>L'ORM:</p>
+    <ul>
+      <li>genera l'SQL (<code>INSERT</code>, <code>SELECT</code>, <code>UPDATE</code>, <code>DELETE</code>),</li>
+      <li>converteix les files en objectes i els objectes en files,</li>
+      <li>carrega les relacions (les llistes) quan les necessitem.</li>
+    </ul>
+
+    <p>
+      A Java, l'estàndard és <strong>JPA</strong> (<em>Jakarta Persistence</em>) i la
+      implementació més coneguda és <strong>Hibernate</strong>.
+    </p>
+
+    <p>L'SQL continua existint, però ara l'escriu l'ORM per tu.</p>
+
+    <table>
+      <thead>
+        <tr><th></th><th>JDBC</th><th>ORM</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Amb qui parles</strong></td><td><code>Connection</code> (<code>con</code>)</td><td><code>EntityManager</code> (<code>em</code>)</td></tr>
+        <tr><td><strong>Qui escriu l'SQL</strong></td><td>El programador</td><td>L'eina</td></tr>
+        <tr><td><strong>Qui passa els atributs a columnes</strong></td><td>El programador</td><td>L'eina</td></tr>
+        <tr><td><strong>Amb què treballes</strong></td><td><code>ResultSet</code> (files i columnes)</td><td>Objectes (entitats)</td></tr>
+      </tbody>
+    </table>
+
+    <span id="que-guanyem" class="section-anchor"></span>
+    <h3>6.1 Què guanyem amb un ORM</h3>
+
+    <table>
+      <thead>
+        <tr><th>Tasca</th><th>Amb JDBC a mà</th><th>Amb un ORM (JPA)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Guardar un pacient</td><td><code>INSERT</code> + <code>PreparedStatement</code></td><td><code>em.persist(pacient)</code></td></tr>
+        <tr><td>Buscar per clau</td><td><code>SELECT</code> + <code>ResultSet</code></td><td><code>em.find(Pacient.class, id)</code></td></tr>
+        <tr><td>Veure les malalties</td><td><code>JOIN</code> de tres taules</td><td><code>pacient.getMalalties()</code></td></tr>
+        <tr><td>Canviar l'estat</td><td><code>UPDATE</code> escrit a mà</td><td><code>malaltia.setStatus(...)</code> dins una transacció</td></tr>
+      </tbody>
+    </table>
+
+    <div class="box box-info">
+      <p>
+        <code>em</code> és una instància d'<code>EntityManager</code>, l'objecte de JPA que
+        s'encarrega de guardar, buscar i actualitzar els objectes a la base de dades.
+      </p>
+    </div>
+
+    <span id="avantatges" class="section-anchor"></span>
+    <h3>6.2 Avantatges i inconvenients</h3>
+
+    <div class="compare-grid">
+      <div class="compare-card">
+        <div class="cc-header good">Avantatges dels ORM</div>
+        <div class="compare-body">
+          <ul>
+            <li>Menys codi repetitiu i menys errors.</li>
+            <li>Treballem amb <strong>objectes</strong>, com en la resta del programa.</li>
+            <li>Dins d'una mateixa sessió, una mateixa fila correspon a <strong>un sol objecte</strong>.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="compare-card">
+        <div class="cc-header bad">Però compte</div>
+        <div class="compare-body">
+          <ul>
+            <li>Un ORM <strong>no fa desaparèixer</strong> el desfasament: el gestiona per nosaltres.</li>
+            <li>Cal aprendre l'eina i les seves anotacions.</li>
+            <li>Si no anem amb compte, es poden generar <strong>massa consultes</strong>.</li>
+            <li>Per a consultes molt complexes, de vegades és millor escriure l'SQL directament.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <span id="altres-llenguatges" class="section-anchor"></span>
+    <h3>6.3 ORM en altres llenguatges</h3>
+
+    <table>
+      <thead>
+        <tr><th>Llenguatge</th><th>ORM</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Java</td><td>JPA / Hibernate</td></tr>
+        <tr><td>C# (.NET)</td><td>Entity Framework</td></tr>
+        <tr><td>Python</td><td>SQLAlchemy, Django ORM</td></tr>
+        <tr><td>PHP</td><td>Doctrine, Eloquent (Laravel)</td></tr>
+        <tr><td>JavaScript / Node.js</td><td>Sequelize, Prisma</td></tr>
+      </tbody>
+    </table>
+
+    <div class="box box-tip">
+      <p>La idea és sempre la mateixa: <strong>classes ↔ taules</strong>.</p>
+    </div>
+
+
+    <!-- ══════════════════════
+         7. LES ALTRES SOLUCIONS
+    ═══════════════════════ -->
+    <span id="altres-solucions" class="section-anchor"></span>
+    <h2>7. Les altres solucions, en breu</h2>
+
+    <ul>
+      <li><strong>JDBC a mà + classes d'interacció amb la BD:</strong> control total de l'SQL, però molt codi repetitiu.</li>
+      <li><strong>Bases de dades objecte-relacionals (BDOR):</strong> són bases de dades relacionals que afegeixen tipus de dades més complexos, com col·leccions, tipus estructurats o tipus definits per l'usuari (per exemple, PostgreSQL o Oracle).</li>
+      <li><strong>Bases de dades orientades a objectes (BDOO):</strong> guarden i recuperen els objectes directament, sense fer cap transformació. N'hi ha de dos tipus:
+        <ul>
+          <li>les que segueixen l'estàndard ODMG, com ObjectDB;</li>
+          <li>les NoSQL, com MongoDB (BSON) o eXist-DB (XML nativa).</li>
+        </ul>
+      </li>
+    </ul>
+
+    <div style="height: 60px;"></div>
+
+  </main>
+</div>
+
+<script>
+  // Highlight sidebar link on scroll, and keep it visible inside the sidebar
+  const anchors = document.querySelectorAll('.section-anchor');
+  const navLinks = document.querySelectorAll('nav.sidebar a');
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.id;
+        navLinks.forEach(a => {
+          const isActive = a.getAttribute('href') === '#' + id;
+          const wasActive = a.classList.contains('active');
+          a.classList.toggle('active', isActive);
+          // si l'enllaç passa a actiu i queda fora de la zona visible del
+          // menú lateral, el desplacem perquè quedi sempre a la vista
+          if (isActive && !wasActive) {
+            a.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          }
+        });
+      }
+    });
+  }, { rootMargin: '-80px 0px -70% 0px' });
+
+  anchors.forEach(a => observer.observe(a));
+</script>
+
+<!-- ══════════════════════════════════════
+     MERMAID — carregat des d'un CDN i
+     inicialitzat/executat manualment (sense
+     startOnLoad), tal com defineix l'apunt .md
+═══════════════════════════════════════ -->
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+  // Tema fet a mida perquè els diagrames comparteixin el fons fosc de la
+  // pàgina i les línies/fletxes es dibuixin en blanc (alt contrast). Els
+  // colors de les caixes (classDef del propi .md) es mantenen intactes.
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: 'loose',
+    theme: 'base',
+    fontFamily: "Inter, 'Segoe UI', sans-serif",
+    themeVariables: {
+      background:          '#12151f',
+      mainBkg:              '#1a1d27',
+      primaryColor:         '#1a1d27',
+      primaryTextColor:     '#e2e6f0',
+      primaryBorderColor:   '#2e3248',
+      secondaryColor:       '#222636',
+      secondaryTextColor:   '#e2e6f0',
+      secondaryBorderColor: '#2e3248',
+      tertiaryColor:        '#1a1d27',
+      tertiaryTextColor:    '#e2e6f0',
+      tertiaryBorderColor:  '#2e3248',
+      lineColor:            '#ffffff',
+      defaultLinkColor:     '#ffffff',
+      textColor:            '#e2e6f0',
+      titleColor:           '#e2e6f0',
+      nodeTextColor:        '#e2e6f0',
+      edgeLabelBackground:  '#12151f',
+      clusterBkg:           '#1a1d27',
+      clusterBorder:        '#4a4f6a',
+      /* seqüència */
+      actorBkg:             '#1a1d27',
+      actorBorder:          '#4a4f6a',
+      actorTextColor:       '#e2e6f0',
+      actorLineColor:       '#ffffff',
+      signalColor:          '#ffffff',
+      signalTextColor:      '#e2e6f0',
+      labelBoxBkgColor:     '#1a1d27',
+      labelBoxBorderColor:  '#4a4f6a',
+      labelTextColor:       '#e2e6f0',
+      loopTextColor:        '#e2e6f0',
+      noteBkgColor:         '#222636',
+      noteBorderColor:      '#4a4f6a',
+      noteTextColor:        '#e2e6f0',
+      activationBkgColor:   '#222636',
+      activationBorderColor:'#4a4f6a',
+      sequenceNumberColor:  '#0f1117'
+    },
+    flowchart:  { useMaxWidth: false, htmlLabels: true, padding: 16 },
+    sequence:   { useMaxWidth: false, actorFontSize: 15, messageFontSize: 15, noteFontSize: 14 }
+  });
+
+  mermaid.run({ querySelector: '.mermaid' });
+</script>
+
+</body>
+</html>

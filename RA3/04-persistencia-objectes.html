@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Persistència d'objectes – DAM · RA3</title>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0f1117;
+      --surface:     #1a1d27;
+      --surface2:    #222636;
+      --border:      #2e3248;
+      --accent:      #7c6af7;
+      --accent2:     #4fc3f7;
+      --accent3:     #43e97b;
+      --accent4:     #f8a94f;
+      --accent5:     #f06292;
+      --text:        #e2e6f0;
+      --muted:       #8891aa;
+      --code-bg:     #12151f;
+      --tag-dto:     #3a2f70;
+      --tag-mapper:  #1a3a2f;
+      --tag-service: #3a2810;
+      --tag-ctrl:    #2c1a3a;
+      --font-mono:   'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+      --font-sans:   'Inter', 'Segoe UI', system-ui, sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 15px;
+    }
+
+    /* ── Layout ── */
+    .page-wrap { display: flex; min-height: 100vh; }
+
+    nav.sidebar {
+      width: 260px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* capçalera: fixa, no fa scroll amb la resta del menú */
+    nav.sidebar .logo {
+      flex-shrink: 0;
+      padding: 22px 20px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    nav.sidebar .logo .eyebrow {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+    }
+
+    nav.sidebar .logo h2 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.3;
+      margin: 0;
+    }
+
+    nav.sidebar .logo .topic {
+      display: block;
+      font-size: 11px;
+      color: var(--accent2);
+      margin-top: 4px;
+    }
+
+    /* bloc d'enllaços: és l'únic que fa scroll intern */
+    nav.sidebar .sidebar-links {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 14px 0 24px;
+    }
+
+    nav.sidebar ul { list-style: none; }
+
+    nav.sidebar ul li a {
+      display: block;
+      padding: 7px 20px;
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 13px;
+      transition: all .15s;
+      border-left: 3px solid transparent;
+    }
+
+    nav.sidebar ul li a:hover,
+    nav.sidebar ul li a.active {
+      color: var(--text);
+      background: var(--surface2);
+      border-left-color: var(--accent);
+    }
+
+    nav.sidebar ul .section-label {
+      padding: 14px 20px 4px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    main {
+      flex: 1;
+      max-width: 940px;
+      padding: 48px 56px;
+      overflow-x: hidden;
+    }
+
+    /* ── Typography ── */
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 12px;
+      line-height: 1.2;
+    }
+
+    h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text);
+      margin: 52px 0 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--accent2);
+      margin: 32px 0 10px;
+    }
+
+    h4 {
+      font-size: .95rem;
+      font-weight: 600;
+      color: var(--accent4);
+      margin: 22px 0 8px;
+    }
+
+    p { margin-bottom: 14px; color: var(--text); }
+    p + ul, p + ol { margin-top: -6px; }
+
+    ul, ol { padding-left: 20px; margin-bottom: 14px; }
+    li { margin-bottom: 6px; }
+
+    strong { color: var(--text); font-weight: 600; }
+    em { color: var(--accent4); font-style: italic; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: .82em;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      color: var(--accent3);
+    }
+
+    /* ── Hero ── */
+    .hero {
+      background: linear-gradient(135deg, #1a1d27 0%, #1e1633 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 40px;
+      margin-bottom: 32px;
+    }
+
+    .hero .subtitle {
+      color: var(--muted);
+      font-size: 1rem;
+      margin-top: 8px;
+      margin-bottom: 0;
+    }
+
+    .hero .tags { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1px solid;
+    }
+
+    .tag-dto    { background: var(--tag-dto);     border-color: var(--accent);  color: var(--accent); }
+    .tag-mapper { background: var(--tag-mapper);  border-color: var(--accent3); color: var(--accent3); }
+    .tag-svc    { background: var(--tag-service); border-color: var(--accent4); color: var(--accent4); }
+    .tag-ctrl   { background: var(--tag-ctrl);    border-color: var(--accent5); color: var(--accent5); }
+    .tag-spring { background: #1a2233; border-color: var(--accent2); color: var(--accent2); }
+
+    /* ── Info boxes ── */
+    .box {
+      border-radius: 10px;
+      padding: 18px 22px;
+      margin: 20px 0;
+      border-left: 4px solid;
+    }
+
+    .box-info    { background: #151c30; border-color: var(--accent2); }
+    .box-tip     { background: #111f1a; border-color: var(--accent3); }
+    .box-warn    { background: #1f1a11; border-color: var(--accent4); }
+    .box-concept { background: #17142a; border-color: var(--accent); }
+    .box-criteri { background: #2a1030; border-color: var(--accent5); }
+
+    .box .box-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      margin-bottom: 8px;
+    }
+
+    .box-info    .box-title { color: var(--accent2); }
+    .box-tip     .box-title { color: var(--accent3); }
+    .box-warn    .box-title { color: var(--accent4); }
+    .box-concept .box-title { color: var(--accent); }
+    .box-criteri .box-title { color: var(--accent5); }
+
+    .box p:last-child { margin-bottom: 0; }
+    .box ul:last-child { margin-bottom: 0; }
+
+    /* llista de criteris d'avaluació — pensada per acollir-ne un o més */
+    .criteria-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .criteria-list li {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 0;
+    }
+
+    .criteria-code {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--tag-ctrl);
+      border: 1px solid var(--accent5);
+      color: var(--accent5);
+      padding: 2px 9px;
+      border-radius: 20px;
+    }
+
+    .criteria-text { color: var(--text); }
+
+    /* ── Code blocks ── */
+    .code-wrap {
+      margin: 18px 0 24px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface2);
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .code-header .filename {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .code-header .lang-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .lang-java    { background: #2a1e0e; color: var(--accent4); border: 1px solid #6a3e0e; }
+    .lang-dto     { background: #1e1040; color: var(--accent);  border: 1px solid #4a30a0; }
+    .lang-mapper  { background: #0e2018; color: var(--accent3); border: 1px solid #1e6040; }
+    .lang-service { background: #201808; color: #f0c040;        border: 1px solid #604020; }
+    .lang-ctrl    { background: #1a0820; color: var(--accent5); border: 1px solid #602080; }
+
+    pre {
+      background: var(--code-bg);
+      padding: 20px 22px;
+      overflow-x: auto;
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.65;
+      color: #c8d0e8;
+    }
+
+    /* Syntax highlight via spans */
+    .kw  { color: #c084fc; }   /* keyword */
+    .cl  { color: #93c5fd; }   /* class name */
+    .fn  { color: #67e8f9; }   /* function/method */
+    .str { color: #86efac; }   /* string */
+    .ann { color: #fb923c; }   /* annotation */
+    .cm  { color: #6b7280; font-style: italic; } /* comment */
+    .hl  { background: #2a2d3e; display: block; margin: 0 -22px; padding: 0 22px; } /* highlight line */
+
+    /* ── Diagrams (Mermaid) ── */
+    .mermaid-frame {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 28px 20px;
+      margin: 20px 0;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+    }
+
+    .mermaid-frame .mermaid {
+      display: block;
+      width: 100%;
+    }
+
+    .mermaid-frame svg {
+      width: 100%;
+      height: auto;
+      min-width: 640px;
+    }
+
+    /* diagrames més senzills (8.1, 9.1, connexió directa) que no cal
+       estirar a tota l'amplada del contenidor */
+    .mermaid-frame--compact .mermaid {
+      width: auto;
+    }
+
+    .mermaid-frame--compact svg {
+      width: auto;
+      max-width: 460px;
+      min-width: 0;
+    }
+
+    /* ── Comparació taula ── */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 20px 0;
+    }
+
+    .compare-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .compare-card .cc-header {
+      padding: 12px 18px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .cc-header.request { background: #1e1633; color: var(--accent); border-bottom: 1px solid #2e2050; }
+    .cc-header.response { background: #0e2018; color: var(--accent3); border-bottom: 1px solid #1e4030; }
+    .cc-header.good { background: #0e2018; color: var(--accent3); border-bottom: 1px solid #1e4030; }
+    .cc-header.bad  { background: #2a1030; color: var(--accent5); border-bottom: 1px solid #4a1a3a; }
+
+    .compare-card pre { font-size: 12px; }
+    .compare-body { padding: 16px 20px; }
+    .compare-body ul { margin-bottom: 0; }
+
+    /* ── Step by step ── */
+    .steps { counter-reset: step; margin: 20px 0; }
+
+    .step {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 32px;
+      padding-bottom: 32px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .step:last-child { border-bottom: none; }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 800;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    .step-body { flex: 1; }
+    .step-body h3 { margin-top: 0; }
+
+    /* ── Table ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 18px 0;
+      font-size: 13.5px;
+    }
+
+    th {
+      background: var(--surface2);
+      color: var(--text);
+      font-weight: 700;
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tr:hover td { background: var(--surface); }
+
+    td code { font-size: .8em; }
+
+    /* ── Section divider ── */
+    .section-anchor { display: block; position: relative; top: -80px; visibility: hidden; }
+
+    /* ── Print ── */
+    @media print {
+      nav.sidebar { display: none; }
+      main { max-width: 100%; padding: 20px; }
+      .hero { break-inside: avoid; }
+      .step { break-inside: avoid; }
+      h2 { break-before: page; }
+      pre { white-space: pre-wrap; }
+    }
+
+    .lang-sql   { background: #0e2018; color: var(--accent3); border: 1px solid #1e6040; }
+    .lang-xml   { background: #1e1040; color: var(--accent);  border: 1px solid #4a30a0; }
+    .lang-props { background: #201808; color: #f0c040;        border: 1px solid #604020; }
+    .lang-shell { background: #1a0820; color: var(--accent5); border: 1px solid #602080; }
+    .lang-text  { background: #1a1d27; color: var(--muted);   border: 1px solid var(--border); }
+
+    /* ── Figures ── */
+    .figure { margin: 20px 0 24px; text-align: center; }
+    .figure img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); background: #fff; }
+    .figure figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+<div class="page-wrap">
+
+  <nav class="sidebar">
+    <div class="logo">
+      <span class="eyebrow">ACCÉS A DADES · RA3</span>
+      <span class="topic">Persistència d'objectes</span>
+    </div>
+    <div class="sidebar-links">
+      <ul>
+        <li class="section-label">Introducció</li>
+        <li><a href="#criteris">Criteris d'avaluació</a></li>
+        <li><a href="#objectius">Què aprendràs</a></li>
+
+        <li class="section-label">Continguts</li>
+        <li><a href="#entitymanagerfactory-i-entitymanager">1. EntityManagerFactory i EntityManager</a></li>
+        <li><a href="#estats-d-un-objecte">2. Estats d'un objecte</a></li>
+        <li><a href="#operacions-basiques">3. Operacions bàsiques</a></li>
+        <li><a href="#desar-persist">3.1 Desar: persist</a></li>
+        <li><a href="#recuperar-find">3.2 Recuperar: find</a></li>
+        <li><a href="#modificar-no-cal-cap-metode">3.3 Modificar: no cal cap mètode</a></li>
+        <li><a href="#esborrar-remove">3.4 Esborrar: remove</a></li>
+        <li><a href="#resum">3.5 Resum</a></li>
+        <li><a href="#amb-relacions">3.6 Amb relacions</a></li>
+        <li><a href="#transaccions">4. Transaccions</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main>
+
+    <div class="hero">
+      <h1>Persistència d'objectes</h1>
+      <p class="subtitle">
+        L'<code>EntityManager</code>, els estats d'un objecte, les operacions per desar, recuperar, modificar i esborrar, i el patró de transacció.
+      </p>
+      <div class="tags">
+        <span class="tag tag-dto">DAM</span>
+        <span class="tag tag-mapper">RA3</span>
+        <span class="tag tag-svc">Persistència</span>
+      </div>
+    </div>
+
+    <span id="criteris" class="section-anchor"></span>
+    <div class="box box-criteri">
+      <p class="box-title">Criteris d'avaluació relacionats</p>
+      <ul class="criteria-list">
+        <li>
+          <span class="criteria-code">3.4</span>
+          <span class="criteria-text">Aplica mecanismes de persistència als objectes.</span>
+        </li>
+        <li>
+          <span class="criteria-code">3.5</span>
+          <span class="criteria-text">Desenvolupa aplicacions que modifiquen i recuperen objectes persistents.</span>
+        </li>
+        <li>
+          <span class="criteria-code">3.7</span>
+          <span class="criteria-text">Gestiona les transaccions.</span>
+        </li>
+      </ul>
+    </div>
+
+    <span id="objectius" class="section-anchor"></span>
+    <div class="box box-concept">
+      <p class="box-title">Què aprendràs</p>
+      <p>En acabar aquesta unitat has de ser capaç de:</p>
+      <ul>
+        <li>Obtenir un <strong>EntityManager</strong>, que és la sessió de treball amb la base de dades.</li>
+        <li>Identificar els <strong>estats</strong> d'un objecte: transitori, gestionat, separat i eliminat.</li>
+        <li><strong>Desar, recuperar, modificar i esborrar</strong> objectes.</li>
+        <li>Agrupar operacions en una <strong>transacció</strong> i desfer-les si alguna cosa falla.</li>
+      </ul>
+    </div>
+
+<span id="entitymanagerfactory-i-entitymanager" class="section-anchor"></span>
+<h2>1. EntityManagerFactory i EntityManager</h2>
+<p>Per treballar amb JPA calen dos objectes:</p>
+<table>
+  <thead>
+    <tr><th>Objecte</th><th>Què és</th><th>Quants</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>EntityManagerFactory</code></td><td>Llegeix el <code>persistence.xml</code> i prepara la connexió. Crear-lo és costós</td><td><strong>Un</strong> per a tota l'aplicació</td></tr>
+    <tr><td><code>EntityManager</code></td><td>La <strong>sessió</strong> de treball: desa, llegeix i esborra objectes</td><td><strong>Un</strong> per a cada tasca; es tanca en acabar</td></tr>
+  </tbody>
+</table>
+<div class="box box-info">
+  <p class="box-title">Nota</p>
+<p>l'<code>EntityManager</code> és la <strong>sessió</strong> de treball amb la base de dades: s'obre, s'hi fan operacions i es tanca, igual que una <code>Connection</code> a JDBC.</p>
+</div>
+<p>La factory es crea <strong>una sola vegada</strong>, en arrencar el programa, i es tanca en acabar. Cada operació en demana un <code>EntityManager</code> nou:</p>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">Java</span>
+    <span class="lang-badge lang-java">Java</span>
+  </div>
+  <pre><span class="kw">package</span> cat.dam.orm;
+
+<span class="kw">import</span> jakarta.persistence.*;
+
+<span class="kw">public</span> <span class="kw">class</span> <span class="cl">App</span> {
+
+    <span class="kw">public</span> <span class="kw">static</span> <span class="kw">void</span> <span class="fn">main</span>(<span class="cl">String</span>[] args) {
+        <span class="cm">// Una sola factory per a tota l'aplicació. "institutPU" és el nom del persistence.xml.</span>
+        <span class="cm">// El try-with-resources la tanca automàticament en acabar el programa</span>
+        <span class="kw">try</span> (<span class="cl">EntityManagerFactory</span> emf = <span class="cl">Persistence</span>.<span class="fn">createEntityManagerFactory</span>(<span class="str">"institutPU"</span>)) {
+
+            <span class="kw">try</span> (<span class="cl">EntityManager</span> em = emf.<span class="fn">createEntityManager</span>()) {   <span class="cm">// una sessió de treball</span>
+                <span class="cm">// ... operacions amb em</span>
+            }                                                      <span class="cm">// em es tanca sola aquí</span>
+        }
+    }
+}</pre>
+</div>
+<div class="box box-info">
+  <p class="box-title">Nota</p>
+<p><code>EntityManagerFactory</code> i <code>EntityManager</code> es poden fer servir amb try-with-resources, igual que la <code>Connection</code> de JDBC: es tanquen automàticament en sortir del bloc, encara que hi hagi un error.</p>
+</div>
+<p>Normalment, el codi que treballa amb la base de dades no es posa al <code>main</code>, sinó en una classe a part anomenada <strong>DAO</strong>.</p>
+<div class="box box-concept">
+  <p class="box-title">Definició</p>
+<p>Un <strong>DAO</strong> (<em>Data Access Object</em>, objecte d'accés a dades) és una classe que agrupa totes les operacions de base de dades d'una entitat: desar, buscar, modificar i esborrar. La resta del programa no fa servir mai l'<code>EntityManager</code>: només crida els mètodes del DAO.</p>
+</div>
+<p>Per exemple, <code>AlumnesDAO</code> s'encarrega de tot el que té a veure amb guardar i recuperar alumnes. Si un altre dia canvia la manera d'accedir a les dades, només cal tocar el DAO.</p>
+<p>La factory es crea igualment al <code>main</code> i es passa al DAO pel <strong>constructor</strong>:</p>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">Java</span>
+    <span class="lang-badge lang-java">Java</span>
+  </div>
+  <pre><span class="kw">public</span> <span class="kw">class</span> <span class="cl">AlumnesDAO</span> {
+
+    <span class="kw">private</span> <span class="kw">final</span> <span class="cl">EntityManagerFactory</span> emf;     <span class="cm">// la mateixa per a tota l'aplicació</span>
+
+    <span class="kw">public</span> <span class="fn">AlumnesDAO</span>(<span class="cl">EntityManagerFactory</span> emf) {
+        <span class="kw">this</span>.emf = emf;
+    }
+
+    <span class="kw">public</span> <span class="cl">Alumne</span> <span class="fn">buscar</span>(<span class="cl">Long</span> id) {
+        <span class="kw">try</span> (<span class="cl">EntityManager</span> em = emf.<span class="fn">createEntityManager</span>()) {   <span class="cm">// un EntityManager per operació</span>
+            <span class="kw">return</span> em.<span class="fn">find</span>(<span class="cl">Alumne</span>.<span class="kw">class</span>, id);
+        }                                                       <span class="cm">// es tanca sola</span>
+    }
+}</pre>
+</div>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">Java</span>
+    <span class="lang-badge lang-java">Java</span>
+  </div>
+  <pre><span class="cm">// Al main</span>
+<span class="cl">AlumnesDAO</span> alumnesDAO = <span class="kw">new</span> <span class="fn">AlumnesDAO</span>(emf);
+<span class="cl">Alumne</span> a = alumnesDAO.<span class="fn">buscar</span>(1<span class="cl">L</span>);        <span class="cm">// el main no fa servir l'EntityManager</span></pre>
+</div>
+<div class="box box-warn">
+  <p class="box-title">Compte</p>
+<p>no creïs l'<code>EntityManagerFactory</code> dins de cada mètode. El programa seria molt lent i, amb <code>drop-and-create</code>, cada operació esborraria i tornaria a crear les taules.</p>
+</div>
+<span id="estats-d-un-objecte" class="section-anchor"></span>
+<h2>2. Estats d'un objecte</h2>
+<p>Un objecte d'una entitat pot estar en quatre estats segons la seva relació amb l'<code>EntityManager</code>:</p>
+<table>
+  <thead>
+    <tr><th>Estat</th><th>Significat</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Transitori</strong> (<em>transient</em>)</td><td>Acabat de crear amb <code>new</code>. JPA no el coneix i no és a la base de dades</td></tr>
+    <tr><td><strong>Gestionat</strong> (<em>managed</em>)</td><td>L'<code>EntityManager</code> el vigila: qualsevol canvi es guardarà a la base de dades en fer <code>commit</code></td></tr>
+    <tr><td><strong>Separat</strong> (<em>detached</em>)</td><td>Té fila a la base de dades, però l'<code>EntityManager</code> s'ha tancat i ja no el vigila</td></tr>
+    <tr><td><strong>Eliminat</strong> (<em>removed</em>)</td><td>Marcat per esborrar. La fila desapareix en fer <code>commit</code></td></tr>
+  </tbody>
+</table>
+<div class="mermaid-frame">
+  <pre class="mermaid">
+stateDiagram-v2
+    [*] --&gt; Transitori : new Alumne(...)
+    Transitori --&gt; Gestionat : persist()
+    [*] --&gt; Gestionat : find() / consulta
+    Gestionat --&gt; Separat : close() / detach()
+    Separat --&gt; Gestionat : merge()
+    Gestionat --&gt; Eliminat : remove()
+    Eliminat --&gt; [*] : commit()
+  </pre>
+</div>
+<div class="box box-tip">
+  <p class="box-title">Recorda</p>
+<p>només els objectes <strong>gestionats</strong> estan connectats a la base de dades. Si modifiques un objecte separat, el canvi no es guarda.</p>
+</div>
+<span id="operacions-basiques" class="section-anchor"></span>
+<h2>3. Operacions bàsiques</h2>
+<p>Tots els exemples fan servir <code>em</code>, un <code>EntityManager</code> obtingut amb <code>emf.createEntityManager()</code>, i les operacions que modifiquen dades van dins d'una transacció (apartat 4).</p>
+<span id="desar-persist" class="section-anchor"></span>
+<h3>3.1 Desar: <code>persist</code></h3>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">Java</span>
+    <span class="lang-badge lang-java">Java</span>
+  </div>
+  <pre><span class="cl">Alumne</span> a = <span class="kw">new</span> <span class="fn">Alumne</span>(<span class="str">"Marta"</span>, 21);       <span class="cm">// transitori, id = null</span>
+
+em.<span class="fn">getTransaction</span>().<span class="fn">begin</span>();
+em.<span class="fn">persist</span>(a);                            <span class="cm">// gestionat</span>
+em.<span class="fn">getTransaction</span>().<span class="fn">commit</span>();
+
+<span class="cl">System</span>.out.<span class="fn">println</span>(a.<span class="fn">getId</span>());            <span class="cm">// 1: l'id l'ha posat la base de dades</span></pre>
+</div>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">SQL</span>
+    <span class="lang-badge lang-sql">SQL</span>
+  </div>
+  <pre><span class="kw">insert</span> <span class="kw">into</span> alumnes (edat, nom) <span class="kw">values</span> (?, ?)</pre>
+</div>
+<span id="recuperar-find" class="section-anchor"></span>
+<h3>3.2 Recuperar: <code>find</code></h3>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">Java</span>
+    <span class="lang-badge lang-java">Java</span>
+  </div>
+  <pre><span class="cl">Alumne</span> a = em.<span class="fn">find</span>(<span class="cl">Alumne</span>.<span class="kw">class</span>, 1<span class="cl">L</span>);     <span class="cm">// cerca per clau primària</span>
+<span class="kw">if</span> (a == <span class="kw">null</span>) {
+    <span class="cl">System</span>.out.<span class="fn">println</span>(<span class="str">"No existeix"</span>);    <span class="cm">// find retorna null si no hi és</span>
+}</pre>
+</div>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">SQL</span>
+    <span class="lang-badge lang-sql">SQL</span>
+  </div>
+  <pre><span class="kw">select</span> a1_0.id, a1_0.edat, a1_0.nom <span class="kw">from</span> alumnes a1_0 <span class="kw">where</span> a1_0.id=?</pre>
+</div>
+<p>Per llegir no cal transacció.</p>
+<span id="modificar-no-cal-cap-metode" class="section-anchor"></span>
+<h3>3.3 Modificar: no cal cap mètode</h3>
+<p>Si l'objecte està <strong>gestionat</strong>, n'hi ha prou de canviar-lo amb els setters. En fer <code>commit</code>, l'<code>EntityManager</code> detecta el canvi i genera l'<code>UPDATE</code>. Aquest mecanisme s'anomena <strong><em>dirty checking</em></strong>.</p>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">Java</span>
+    <span class="lang-badge lang-java">Java</span>
+  </div>
+  <pre>em.<span class="fn">getTransaction</span>().<span class="fn">begin</span>();
+<span class="cl">Alumne</span> a = em.<span class="fn">find</span>(<span class="cl">Alumne</span>.<span class="kw">class</span>, 1<span class="cl">L</span>);     <span class="cm">// gestionat</span>
+a.<span class="fn">setEdat</span>(22);                            <span class="cm">// només canviem l'objecte</span>
+em.<span class="fn">getTransaction</span>().<span class="fn">commit</span>();             <span class="cm">// es genera l'UPDATE   </span></pre>
+</div>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">SQL</span>
+    <span class="lang-badge lang-sql">SQL</span>
+  </div>
+  <pre><span class="kw">update</span> alumnes <span class="kw">set</span> edat=?, nom=? <span class="kw">where</span> id=?</pre>
+</div>
+<p>Si l'objecte està <strong>separat</strong>, cal tornar-lo a connectar amb <code>merge</code>, que retorna una còpia gestionada:</p>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">Java</span>
+    <span class="lang-badge lang-java">Java</span>
+  </div>
+  <pre><span class="cm">// L'alumne ve d'un EntityManager que ja s'ha tancat: està separat</span>
+alumneSeparat.<span class="fn">setNom</span>(<span class="str">"Marta Puig"</span>);
+
+em.<span class="fn">getTransaction</span>().<span class="fn">begin</span>();
+<span class="cl">Alumne</span> gestionat = em.<span class="fn">merge</span>(alumneSeparat);   <span class="cm">// a partir d'ara, treballa amb "gestionat"</span>
+em.<span class="fn">getTransaction</span>().<span class="fn">commit</span>();</pre>
+</div>
+<span id="esborrar-remove" class="section-anchor"></span>
+<h3>3.4 Esborrar: <code>remove</code></h3>
+<p>Només es poden esborrar objectes gestionats. Per això primer el recuperem:</p>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">Java</span>
+    <span class="lang-badge lang-java">Java</span>
+  </div>
+  <pre>em.<span class="fn">getTransaction</span>().<span class="fn">begin</span>();
+<span class="cl">Alumne</span> a = em.<span class="fn">find</span>(<span class="cl">Alumne</span>.<span class="kw">class</span>, 1<span class="cl">L</span>);
+<span class="kw">if</span> (a != <span class="kw">null</span>) {
+    em.<span class="fn">remove</span>(a);                         <span class="cm">// eliminat</span>
+}
+em.<span class="fn">getTransaction</span>().<span class="fn">commit</span>();             <span class="cm">// DELETE</span></pre>
+</div>
+<span id="resum" class="section-anchor"></span>
+<h3>3.5 Resum</h3>
+<table>
+  <thead>
+    <tr><th>Operació</th><th>Mètode</th><th>SQL generat</th><th>Transacció</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Desar</td><td><code>persist(obj)</code></td><td><code>INSERT</code></td><td>Sí</td></tr>
+    <tr><td>Recuperar</td><td><code>find(Classe.class, id)</code></td><td><code>SELECT</code></td><td>No</td></tr>
+    <tr><td>Modificar (gestionat)</td><td>setters</td><td><code>UPDATE</code></td><td>Sí</td></tr>
+    <tr><td>Modificar (separat)</td><td><code>merge(obj)</code></td><td><code>SELECT</code> + <code>UPDATE</code></td><td>Sí</td></tr>
+    <tr><td>Esborrar</td><td><code>remove(obj)</code></td><td><code>DELETE</code></td><td>Sí</td></tr>
+  </tbody>
+</table>
+<span id="amb-relacions" class="section-anchor"></span>
+<h3>3.6 Amb relacions</h3>
+<p>Amb la relació un a un <code>Alumne</code> → <code>Expedient</code>, es treballa igual, assignant objectes. Primer es desa l'expedient i després l'alumne, que és qui té la clau forana:</p>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">Java</span>
+    <span class="lang-badge lang-java">Java</span>
+  </div>
+  <pre>em.<span class="fn">getTransaction</span>().<span class="fn">begin</span>();
+<span class="cl">Expedient</span> exp = <span class="kw">new</span> <span class="fn">Expedient</span>(7.5);
+em.<span class="fn">persist</span>(exp);                          <span class="cm">// 1r: l'expedient</span>
+
+<span class="cl">Alumne</span> a = <span class="kw">new</span> <span class="fn">Alumne</span>(<span class="str">"Pau"</span>, 19);
+a.<span class="fn">setExpedient</span>(exp);                      <span class="cm">// es posarà id_expedient</span>
+em.<span class="fn">persist</span>(a);                            <span class="cm">// 2n: l'alumne</span>
+em.<span class="fn">getTransaction</span>().<span class="fn">commit</span>();
+
+<span class="cl">Alumne</span> llegit = em.<span class="fn">find</span>(<span class="cl">Alumne</span>.<span class="kw">class</span>, a.<span class="fn">getId</span>());
+<span class="cl">System</span>.out.<span class="fn">println</span>(llegit.<span class="fn">getExpedient</span>().<span class="fn">getNotaMitjana</span>());   <span class="cm">// 7.5</span></pre>
+</div>
+<span id="transaccions" class="section-anchor"></span>
+<h2>4. Transaccions</h2>
+<p>A JPA, totes les operacions que modifiquen dades han d'anar dins d'una transacció. La transacció s'obté de l'<code>EntityManager</code>:</p>
+<table>
+  <thead>
+    <tr><th>Mètode d'<code>EntityTransaction</code></th><th>Què fa</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>begin()</code></td><td>Comença la transacció</td></tr>
+    <tr><td><code>commit()</code></td><td>Confirma tots els canvis</td></tr>
+    <tr><td><code>rollback()</code></td><td>Desfà tots els canvis</td></tr>
+    <tr><td><code>isActive()</code></td><td>Indica si hi ha una transacció en curs</td></tr>
+  </tbody>
+</table>
+<p>És la mateixa idea que a la RA2 amb <code>setAutoCommit(false)</code>, <code>commit()</code> i <code>rollback()</code>. Per això el patró també és el mateix:</p>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">Java</span>
+    <span class="lang-badge lang-java">Java</span>
+  </div>
+  <pre><span class="cm">// BÉ</span>
+<span class="kw">try</span> (<span class="cl">EntityManager</span> em = emf.<span class="fn">createEntityManager</span>()) {   <span class="cm">// 3. es tanca sempre en sortir</span>
+    <span class="cl">EntityTransaction</span> tx = em.<span class="fn">getTransaction</span>();
+    <span class="kw">try</span> {
+        tx.<span class="fn">begin</span>();                               <span class="cm">// 1. comença</span>
+
+        em.<span class="fn">persist</span>(<span class="kw">new</span> <span class="fn">Alumne</span>(<span class="str">"Anna"</span>, 20));
+        em.<span class="fn">persist</span>(<span class="kw">new</span> <span class="fn">Alumne</span>(<span class="str">"Joan"</span>, 23));
+
+        tx.<span class="fn">commit</span>();                              <span class="cm">// 2a. tot correcte: confirma</span>
+    } <span class="kw">catch</span> (<span class="cl">RuntimeException</span> e) {
+        <span class="kw">if</span> (tx.<span class="fn">isActive</span>()) {
+            tx.<span class="fn">rollback</span>();                        <span class="cm">// 2b. error: desfà</span>
+        }
+        <span class="kw">throw</span> e;                                  <span class="cm">//     i avisa qui ha cridat</span>
+    }
+}</pre>
+</div>
+<div class="box box-info">
+  <p class="box-title">Nota</p>
+<p>el <code>rollback</code> ha d'anar al <code>catch</code> de dins, perquè cal fer-lo abans que el try-with-resources tanqui l'<code>EntityManager</code>. És el mateix patró que a la RA2 amb la <code>Connection</code>.</p>
+</div>
+<div class="box box-info">
+  <p class="box-title">Nota</p>
+<p>les excepcions de JPA (<code>PersistenceException</code> i derivades) són <strong>no comprovades</strong> (<em>unchecked</em>): el compilador no t'obliga a capturar-les. Per això capturem <code>RuntimeException</code>.</p>
+</div>
+<p>Comprovem que el rollback funciona. El segon alumne no té nom, i la columna és <code>NOT NULL</code>:</p>
+<div class="code-wrap">
+  <div class="code-header">
+    <span class="filename">Java</span>
+    <span class="lang-badge lang-java">Java</span>
+  </div>
+  <pre><span class="kw">try</span> (<span class="cl">EntityManager</span> em = emf.<span class="fn">createEntityManager</span>()) {
+    <span class="cl">EntityTransaction</span> tx = em.<span class="fn">getTransaction</span>();
+    <span class="kw">try</span> {
+        tx.<span class="fn">begin</span>();
+        em.<span class="fn">persist</span>(<span class="kw">new</span> <span class="fn">Alumne</span>(<span class="str">"Laia"</span>, 20));       <span class="cm">// correcte</span>
+        em.<span class="fn">persist</span>(<span class="kw">new</span> <span class="fn">Alumne</span>(<span class="kw">null</span>, 22));         <span class="cm">// error: nom no pot ser null</span>
+        tx.<span class="fn">commit</span>();
+    } <span class="kw">catch</span> (<span class="cl">RuntimeException</span> e) {
+        <span class="kw">if</span> (tx.<span class="fn">isActive</span>()) tx.<span class="fn">rollback</span>();
+        <span class="cl">System</span>.out.<span class="fn">println</span>(<span class="str">"Error: "</span> + e.<span class="fn">getMessage</span>());
+    }
+}
+<span class="cm">// Resultat: a la taula no hi ha cap dels dos alumnes, tampoc la Laia</span></pre>
+</div>
+<div class="box box-warn">
+  <p class="box-title">Compte</p>
+<p>si no fas <code>commit()</code>, els canvis no es guarden mai, encara que vegis els <code>INSERT</code> per consola. Una sentència enviada dins d'una transacció no és definitiva fins al <code>commit</code>.</p>
+</div>
+
+    <div style="height: 60px;"></div>
+</main>
+</div>
+<script>
+  // Highlight sidebar link on scroll, and keep it visible inside the sidebar
+  const anchors = document.querySelectorAll('.section-anchor');
+  const navLinks = document.querySelectorAll('nav.sidebar a');
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.id;
+        navLinks.forEach(a => {
+          const isActive = a.getAttribute('href') === '#' + id;
+          const wasActive = a.classList.contains('active');
+          a.classList.toggle('active', isActive);
+          // si l'enllaç passa a actiu i queda fora de la zona visible del
+          // menú lateral, el desplacem perquè quedi sempre a la vista
+          if (isActive && !wasActive) {
+            a.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          }
+        });
+      }
+    });
+  }, { rootMargin: '-80px 0px -70% 0px' });
+
+  anchors.forEach(a => observer.observe(a));
+</script>
+
+<!-- ══════════════════════════════════════
+     MERMAID — carregat des d'un CDN i
+     inicialitzat/executat manualment (sense
+     startOnLoad), tal com defineix l'apunt .md
+═══════════════════════════════════════ -->
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+  // Tema fet a mida perquè els diagrames comparteixin el fons fosc de la
+  // pàgina i les línies/fletxes es dibuixin en blanc (alt contrast). Els
+  // colors de les caixes (classDef del propi .md) es mantenen intactes.
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: 'loose',
+    theme: 'base',
+    fontFamily: "Inter, 'Segoe UI', sans-serif",
+    themeVariables: {
+      background:          '#12151f',
+      mainBkg:              '#1a1d27',
+      primaryColor:         '#1a1d27',
+      primaryTextColor:     '#e2e6f0',
+      primaryBorderColor:   '#2e3248',
+      secondaryColor:       '#222636',
+      secondaryTextColor:   '#e2e6f0',
+      secondaryBorderColor: '#2e3248',
+      tertiaryColor:        '#1a1d27',
+      tertiaryTextColor:    '#e2e6f0',
+      tertiaryBorderColor:  '#2e3248',
+      lineColor:            '#ffffff',
+      defaultLinkColor:     '#ffffff',
+      textColor:            '#e2e6f0',
+      titleColor:           '#e2e6f0',
+      nodeTextColor:        '#e2e6f0',
+      edgeLabelBackground:  '#12151f',
+      clusterBkg:           '#1a1d27',
+      clusterBorder:        '#4a4f6a',
+      /* seqüència */
+      actorBkg:             '#1a1d27',
+      actorBorder:          '#4a4f6a',
+      actorTextColor:       '#e2e6f0',
+      actorLineColor:       '#ffffff',
+      signalColor:          '#ffffff',
+      signalTextColor:      '#e2e6f0',
+      labelBoxBkgColor:     '#1a1d27',
+      labelBoxBorderColor:  '#4a4f6a',
+      labelTextColor:       '#e2e6f0',
+      loopTextColor:        '#e2e6f0',
+      noteBkgColor:         '#222636',
+      noteBorderColor:      '#4a4f6a',
+      noteTextColor:        '#e2e6f0',
+      activationBkgColor:   '#222636',
+      activationBorderColor:'#4a4f6a',
+      sequenceNumberColor:  '#0f1117'
+    },
+    flowchart:  { useMaxWidth: false, htmlLabels: true, padding: 16 },
+    sequence:   { useMaxWidth: false, actorFontSize: 15, messageFontSize: 15, noteFontSize: 14 }
+  });
+
+  mermaid.run({ querySelector: '.mermaid' });
+</script>
+
+</body>
+</html>
